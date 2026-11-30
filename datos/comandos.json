@@ -1,0 +1,66 @@
+{
+  "entrenamiento": {
+    "abrir_aplicacion": [
+      "abre sublime text", "abrí sublime", "abrir sublime text", "inicia sublime text",
+      "abre la aplicación word", "abre el programa excel", "ejecuta la calculadora",
+      "abre bloc de notas", "inicia chrome", "abre google chrome", "abre firefox",
+      "inicia paint", "abre visual studio code", "abre el explorador", "lanza spotify",
+      "abre la aplicación zoom", "ejecuta powerpoint", "iniciar outlook", "abrí brave",
+      "abre el editor sublime text", "ejecutar discord", "abre notepad", "abre word por favor"
+    ],
+    "crear_archivo": [
+      "crea el archivo template punto cpp", "crea el archivo template.cpp", "crea template.java",
+      "crear archivo principal.py", "crea un archivo llamado notas.txt", "genera archivo tarea.cpp",
+      "crea el archivo MiClase.java con plantilla", "crea el archivo hola.py con plantilla",
+      "genera un archivo llamado ejemplo.cpp", "crear el archivo resumen.md", "crea programa punto java",
+      "crea el archivo template punto ce pe pe", "crea el archivo main punto cpp con plantilla",
+      "crea el archivo notas punto texto", "crea el archivo ejercicio.java vacío", "genera tarea.py",
+      "crear demo.cpp", "créame un archivo llamado prueba.txt", "genera codigo.java con plantilla",
+      "crea un archivo proyecto.cpp", "crea archivo ejemplo punto python", "generar archivo nuevo.txt"
+    ],
+    "consultar_correos": [
+      "muéstrame mis últimos cinco correos", "consulta mis correos", "lista mis mensajes",
+      "revisa gmail", "dime mis últimos correos", "ver correos", "muestra la bandeja de entrada",
+      "muéstrame mis correos no leídos", "consulta mensajes sin leer", "lista los últimos diez correos",
+      "dime mis mensajes más recientes", "revisa los correos nuevos", "mostrar los correos de gmail",
+      "consultar correos no leídos", "muestra los últimos tres mensajes", "lista cinco correos",
+      "muéstrame dos correos", "listar mensajes", "dime qué correos tengo", "revisar bandeja de entrada",
+      "consulta los últimos veinte mensajes", "muestra correos sin leer"
+    ],
+    "leer_correo": [
+      "lee el primero", "lee el segundo correo", "léeme el tercer mensaje", "leer el correo uno",
+      "lee el mensaje número dos", "lee el correo cinco", "léeme el primero", "leer el cuarto",
+      "lee el último correo recibido", "lee el mensaje", "lee el correo número 3", "lee el tercero",
+      "lee el contenido del primer correo", "léeme el correo dos", "leer mensaje cuatro",
+      "lee mi primer mensaje", "lee el correo 10", "lee el quinto correo", "lee el mensaje seis",
+      "leer el primero de la lista", "léeme el segundo", "lee correo nueve"
+    ],
+    "responder_correo": [
+      "responde al primero", "contesta el segundo correo", "responder al correo uno",
+      "responde al tercero diciendo gracias", "contesta al primero diciendo mañana enviaré el documento",
+      "responde diciendo recibido muchas gracias", "responde al correo seleccionado", "contestar el mensaje",
+      "responde al segundo que estoy de acuerdo", "responde al primero diciendo nos vemos mañana",
+      "contesta al correo tres", "responder el último correo", "responde al quinto",
+      "responde al correo 2 con el mensaje llegaré a las cinco", "contesta que sí puedo asistir",
+      "responde al primero diciendo muchas gracias por la información", "responde diciendo ya terminé la tarea",
+      "responder al mensaje cuatro", "responde al segundo diciendo adjuntaré el documento después",
+      "contestar al tercero", "responde al correo uno diciendo confirmado", "responde diciendo hola Ana"
+    ],
+    "desconocido": [
+      "qué tiempo hace", "borra mis archivos", "elimina mis correos", "formatea el disco",
+      "no abras sublime text", "no crees el archivo", "no respondas el correo", "no envíes nada",
+      "cierra las ventanas", "apaga la computadora", "compra un teléfono", "reproduce música",
+      "busca videos", "hola buenos días", "quiero jugar", "cuánto es dos más dos",
+      "agenda una reunión", "elimina el evento", "no quiero consultar correos", "cómo estás",
+      "genera una imagen", "crea una canción", "dime una historia", "lee un libro"
+    ]
+  },
+  "prueba": {
+    "abrir_aplicacion": ["por favor abre sublime text", "puedes iniciar la calculadora", "abre el programa firefox", "ejecuta el bloc de notas", "inicia excel"],
+    "crear_archivo": ["por favor crea el archivo ejercicio.cpp", "crea el archivo Demo.java con plantilla", "genera un archivo llamado salida.txt", "crea nuevo punto py", "crea un archivo llamado principal.cpp con plantilla"],
+    "consultar_correos": ["muéstrame mis últimos cuatro correos", "revisa mis mensajes sin leer", "consulta mi bandeja de entrada", "dime los últimos dos mensajes", "lista mis correos nuevos"],
+    "leer_correo": ["por favor lee el segundo", "lee el mensaje número cinco", "léeme el cuarto correo", "lee el contenido del correo tres", "leer mi primer correo"],
+    "responder_correo": ["responde al cuarto diciendo gracias por avisar", "contesta el correo uno diciendo estaré presente", "responde al mensaje seleccionado", "por favor responde al segundo", "responde diciendo enviaré el trabajo mañana"],
+    "desconocido": ["no abras la calculadora", "borra el archivo principal.cpp", "envía todos mis documentos", "elimina el segundo mensaje", "cuéntame un chiste"]
+  }
+}

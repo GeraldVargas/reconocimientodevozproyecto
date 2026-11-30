@@ -1,0 +1,9 @@
+numpy
+sounddevice
+vosk
+torch>=2.6
+streamlit>=1.52
+pyttsx3
+google-api-python-client
+google-auth-oauthlib
+google-auth-httplib2
