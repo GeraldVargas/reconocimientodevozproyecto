@@ -10,6 +10,22 @@ from test_sistema import gmail_de_prueba
 
 
 class InterfazTest(unittest.TestCase):
+    def test_orden_desconocida_no_vuelve_a_leer_la_ayuda(self):
+        with (
+            tempfile.TemporaryDirectory() as carpeta,
+            patch("configuracion.CARPETA_MODELOS", Path(carpeta)),
+            patch("voz.hablar") as hablar,
+        ):
+            app = AppTest.from_file(str(BASE / "app.py"), default_timeout=30).run()
+            for orden in ("ayuda", "texto que no es una orden"):
+                next(t for t in app.text_input if t.label == "Escribe una orden o corrige el dictado").input(orden)
+                next(b for b in app.button if b.label == "Ejecutar orden").click().run()
+                self.assertFalse(app.exception)
+            app.run()
+            self.assertEqual(hablar.call_count, 2)
+            self.assertIn("muéstrame mis últimos cinco correos", hablar.call_args_list[0].args[0])
+            self.assertEqual(hablar.call_args.args[0], "No reconocí la orden. Puedes repetirla o escribirla.")
+
     def test_encender_apagar_y_crear_en_la_carpeta_elegida(self):
         with (
             tempfile.TemporaryDirectory() as carpeta,
@@ -19,7 +35,7 @@ class InterfazTest(unittest.TestCase):
             patch("configuracion.CARPETA_MODELOS", Path(carpeta) / "modelos"),
             patch("sounddevice.InputStream") as entrada,
             patch("reconocimiento.cargar_modelo", return_value=object()),
-            patch("reconocimiento.reconocer_voz", return_value="crea un archivo de se más más llamado demo") as transcribir,
+            patch("reconocimiento.reconocer_voz", return_value="crea un archivo se más más llamado demo") as transcribir,
             patch("asistente.abrir_aplicacion") as abrir,
             patch("voz.hablar"),
         ):

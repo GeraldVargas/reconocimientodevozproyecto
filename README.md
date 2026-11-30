@@ -78,7 +78,7 @@ Al pedir «crea el archivo demo punto cpp», el asistente pregunta si quieres us
 Micrófono → SoundDevice → NumPy → Vosk → texto
 Texto → RNN o LSTM → intención
 Texto → extracción de nombre, número o respuesta
-Intención + datos → acción Python → resultado → pyttsx3
+Intención + datos → acción Python → resultado → voz de Windows
 ```
 
 | Archivo | Responsabilidad |
@@ -95,7 +95,7 @@ Intención + datos → acción Python → resultado → pyttsx3
 | [correo.py](./correo.py) | OAuth, consulta, lectura MIME y respuesta con Gmail API. |
 | [aplicaciones.py](./aplicaciones.py) | Detecta, registra y abre aplicaciones. |
 | [archivos.py](./archivos.py) | Valida nombres y crea archivos y plantillas. |
-| [voz.py](./voz.py) | Lee las respuestas con pyttsx3 y una voz española disponible. |
+| [voz.py](./voz.py) | Lee cada respuesta con una voz de Windows y selecciona español si está disponible. |
 | [configuracion.py](./configuracion.py) | Centraliza las rutas del proyecto. |
 
 Una explicación sencilla de RNN/LSTM: las palabras se convierten en números; Embedding produce vectores; la capa recurrente resume la frase; Linear calcula una puntuación por intención. Se ignora el relleno de frases cortas. La intención con mayor probabilidad se acepta si supera 0.60 y coincide con una orden soportada. Ese valor es un umbral práctico, no una garantía de exactitud.

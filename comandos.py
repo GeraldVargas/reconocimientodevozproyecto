@@ -31,11 +31,14 @@ def extraer_numero(texto, defecto=None):
 LENGUAJES = {
     "c": ".c", "c++": ".cpp", "cpp": ".cpp", "c mas mas": ".cpp",
     "c plus plus": ".cpp", "c pe pe": ".cpp", "c pepe": ".cpp", "mas mas": ".cpp", "plus plus": ".cpp",
+    "ser mas mas": ".cpp",
     "java": ".java", "yava": ".java", "jaba": ".java", "yaba": ".java",
     "python": ".py", "piton": ".py", "paiton": ".py", "payton": ".py", "py": ".py",
 }
 MARCA_NOMBRE = r"(?:llamad[oa]|que se llam[ea]|con (?:el )?nombre(?: de)?)"
 INTRO_NOMBRE = re.compile(rf"^{MARCA_NOMBRE}(?:\s+|$)", re.I)
+INTRO_ARCHIVO = re.compile(r"^(?:(?:un|el)\s+)?archivo(?:\s+|$)", re.I)
+VERBO_CREAR = re.compile(r"^(?:crea|crear|creame|genera|generar|cree(?=\s+(?:(?:un|el)\s+)?archivo\b))\b")
 
 
 def extension_lenguaje(texto):
@@ -66,20 +69,25 @@ def nombre_con_extension(texto, extension):
     return nombre + extension
 
 
-def archivo_por_lenguaje(descripcion):
+def archivo_por_lenguaje(descripcion, con_encabezado=False):
     descripcion = re.sub(r"^de(?:java|jaba)(?=\s|$)", "de java", descripcion, flags=re.I)
     inicio = re.match(r"^(?:de|en)(?:\s+|$)(?:lenguaje\s+)?", descripcion, re.I)
-    if inicio:
-        resto = descripcion[inicio.end():]
+    if inicio or con_encabezado:
+        resto = descripcion[inicio.end():] if inicio else descripcion
         palabras = resto.split()
         # Las formas más largas, como «ce más más», se prueban antes de «ce».
         for cantidad in range(min(3, len(palabras)), 0, -1):
             extension = extension_lenguaje(" ".join(palabras[:cantidad]))
             if extension:
-                return " ".join(palabras[cantidad:]), extension
-        # Si el dictado omitió el lenguaje, conserva el nombre que sí se oyó.
-        marca = re.search(rf"(?<!\S){MARCA_NOMBRE}(?:\s+|$)(.*)$", resto, re.I)
-        return (marca.group(1) if marca else ""), None
+                nombre = " ".join(palabras[cantidad:])
+                # «De amado» es un dictado defectuoso de «llamado». Pide el nombre de nuevo.
+                if re.match(r"^de amad[oa]\b", nombre, re.I):
+                    nombre = ""
+                return nombre, extension
+        if inicio:
+            # Si el dictado omitió el lenguaje, conserva el nombre que sí se oyó.
+            marca = re.search(rf"(?<!\S){MARCA_NOMBRE}(?:\s+|$)(.*)$", resto, re.I)
+            return (marca.group(1) if marca else ""), None
     final = re.fullmatch(r"(.+?)\s+(?:de|en)\s+(.+)", descripcion, re.I)
     if final:
         extension = extension_lenguaje(final.group(2))
@@ -115,8 +123,8 @@ def interpretar(texto):
         nombre = re.sub(r"\s+por favor$", "", nombre)
         return {"intencion": "abrir_aplicacion", "nombre": nombre}
 
-    solo_archivo = re.match(r"^(?:(?:un|el) )?archivo (?:de|en|dejaba|dejava)(?: |$)", limpio)
-    if solo_archivo or re.match(r"^(crea|crear|creame|genera|generar)\b", limpio):
+    solo_archivo = INTRO_ARCHIVO.match(limpio)
+    if solo_archivo or VERBO_CREAR.match(limpio):
         opcion = re.search(r"\s+(?:(con|sin) (?:mi |la |el )?(?:plantilla|template)|vac[ií]o)\s*$", original, re.I)
         plantilla = None
         texto_modelo = texto
@@ -126,12 +134,19 @@ def interpretar(texto):
             # Usa las formas de la orden que ya conocen los modelos entrenados.
             texto_modelo = original + (" con plantilla" if plantilla else "")
         descripcion = original if solo_archivo else re.sub(r"^\S+\s*", "", original)
-        descripcion = re.sub(r"^(?:(?:un|el)\s+)?(?:archivo(?:\s+|$))?", "", descripcion, flags=re.I)
+        encabezado = INTRO_ARCHIVO.match(descripcion)
+        if encabezado:
+            descripcion = descripcion[encabezado.end():]
+        else:
+            descripcion = re.sub(r"^(?:un|el)\s+", "", descripcion, flags=re.I)
+        lenguaje_al_inicio = bool(encabezado) and not INTRO_NOMBRE.match(descripcion)
         descripcion = INTRO_NOMBRE.sub("", descripcion)
-        por_lenguaje = archivo_por_lenguaje(descripcion)
+        por_lenguaje = archivo_por_lenguaje(descripcion, lenguaje_al_inicio)
         if por_lenguaje is not None:
             nombre, extension = por_lenguaje
             return orden_por_lenguaje(nombre, extension, plantilla)
+        if solo_archivo:
+            return {"intencion": "desconocido"}
         nombre = nombre_archivo(descripcion)
         if nombre != descripcion:
             extension = extension_lenguaje(nombre.rpartition(".")[2])

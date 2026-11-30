@@ -193,9 +193,10 @@ with conversacion:
     if not st.session_state.historial:
         st.info("Empieza con «abre Sublime Text» o «crea un archivo de Python llamado tarea».")
     for mensaje in reversed(st.session_state.historial):
-        with st.container(border=True):
-            st.caption("Tú")
-            st.text(mensaje["orden"])
+        if mensaje["orden"].strip():
+            with st.container(border=True):
+                st.caption("Tú")
+                st.text(mensaje["orden"])
         with st.container(border=True):
             st.caption("Asistente")
             st.text(mensaje["respuesta"])
@@ -305,7 +306,7 @@ Crea un archivo de Java llamado MiClase con plantilla
 Crea un archivo de Python llamado tarea
 Crea el archivo notas punto txt""", language=None)
     st.subheader("Cómo funciona")
-    st.write("SoundDevice captura el micrófono → NumPy prepara el audio → Vosk lo transcribe → RNN/LSTM clasifica la intención → Python realiza la acción → pyttsx3 lee la respuesta.")
+    st.write("SoundDevice captura el micrófono → NumPy prepara el audio → Vosk lo transcribe → RNN/LSTM clasifica la intención → Python realiza la acción → una voz del sistema lee la respuesta.")
     st.write("Los nombres de aplicaciones, archivos y el contenido de las respuestas se extraen de la orden. La red clasifica la acción; no escribe código ni redacta mensajes por sí sola.")
     evaluacion = CARPETA_MODELOS / "evaluacion.json"
     if evaluacion.exists():

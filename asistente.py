@@ -10,6 +10,7 @@ AYUDA = (
     "Para enviar una respuesta di confirmar envío. Para descartarla di cancelar."
 )
 PREGUNTA_LENGUAJE = "¿De qué lenguaje es el archivo? Puedes decir ce, ce más más, Java o Python."
+ORDEN_NO_RECONOCIDA = "No reconocí la orden. Puedes repetirla o escribirla."
 
 
 class Asistente:
@@ -143,7 +144,7 @@ class Asistente:
             prediccion, confianza = self.clasificador.predecir(orden.get("texto_modelo", texto))
             self.ultimo_analisis = {"modelo": self.clasificador.tipo, "intencion": prediccion, "confianza": round(confianza, 3)}
             if confianza < 0.60 or prediccion != intencion:
-                return "No identifiqué la orden con suficiente seguridad. Repite usando un ejemplo de la guía."
+                return ORDEN_NO_RECONOCIDA
         else:
             self.ultimo_analisis = {"modelo": "Comandos directos", "intencion": intencion}
 
@@ -172,4 +173,4 @@ class Asistente:
             return f"Solicité abrir {orden['nombre']}."
         if intencion == "crear_archivo":
             return self.iniciar_archivo(orden, carpeta)
-        return "No reconozco esa orden. " + AYUDA
+        return ORDEN_NO_RECONOCIDA

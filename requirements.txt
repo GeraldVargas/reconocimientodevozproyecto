@@ -4,6 +4,7 @@ vosk
 torch>=2.6
 streamlit>=1.53
 pyttsx3
+pywin32; sys_platform == "win32"
 google-api-python-client
 google-auth-oauthlib
 google-auth-httplib2

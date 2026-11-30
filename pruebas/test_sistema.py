@@ -53,6 +53,9 @@ class ComandosTest(unittest.TestCase):
     def test_lenguaje_dictado_y_nombre(self):
         casos = {
             "crea un archivo de C++ llamado demo": "demo.cpp",
+            "crea un archivo se más más llamado demo": "demo.cpp",
+            "crea un archivo se más más llamado temo": "temo.cpp",
+            "archivo se más más llamado prueba": "prueba.cpp",
             "crea un archivo de se más más que se llame suma": "suma.cpp",
             "crea un archivo de más más llamado prueba": "prueba.cpp",
             "archivo de ce llamado suma": "suma.c",
@@ -222,6 +225,26 @@ class PlantillasTest(unittest.TestCase):
         self.assertIsNone(self.asistente.archivo_pendiente)
         self.abrir.assert_called_once()
 
+    def test_cpp_con_nombre_dudoso_pide_solo_el_nombre(self):
+        self.asistente.clasificador = Mock(tipo="rnn")
+        self.asistente.clasificador.predecir.return_value = ("crear_archivo", 0.99)
+        frases = (
+            ("crear un archivo se más más de amado them", "demo"),
+            ("cree un archivo en ser más más", "prueba"),
+        )
+        for frase, nombre in frases:
+            with self.subTest(frase=frase):
+                respuesta = self.asistente.procesar(frase)
+                self.assertIn("nombre", respuesta)
+                self.assertIn(".cpp", respuesta)
+                self.assertFalse((self.archivos / f"{nombre}.cpp").exists())
+                self.assertEqual(self.asistente.clasificador.predecir.call_args.args, ("crea un archivo punto cpp",))
+                self.asistente.procesar(nombre)
+                self.assertTrue((self.archivos / f"{nombre}.cpp").is_file())
+        self.assertFalse((self.archivos / "them.cpp").exists())
+        self.assertIsNone(self.asistente.archivo_pendiente)
+        self.assertEqual(self.abrir.call_count, 2)
+
 
 class CorreoTest(unittest.TestCase):
     def test_lectura_y_respuesta_en_el_mismo_hilo(self):
@@ -297,8 +320,15 @@ class ConversacionTest(unittest.TestCase):
         self.asistente.clasificador = Mock(tipo="lstm")
         self.asistente.clasificador.predecir.return_value = ("abrir_aplicacion", 0.35)
         with patch("asistente.abrir_aplicacion") as abrir:
-            self.asistente.procesar("abre sublime text")
+            respuesta = self.asistente.procesar("abre sublime text")
+            self.assertEqual(respuesta, "No reconocí la orden. Puedes repetirla o escribirla.")
             abrir.assert_not_called()
+
+    def test_solo_lee_los_ejemplos_si_se_pide_ayuda(self):
+        ayuda = self.asistente.procesar("ayuda")
+        self.assertIn("muéstrame mis últimos cinco correos", ayuda)
+        self.assertEqual(self.asistente.procesar("hola"), "No reconocí la orden. Puedes repetirla o escribirla.")
+        self.assertEqual(self.asistente.procesar(""), "No escuché una orden. Intenta de nuevo o escríbela.")
 
     def test_crear_y_abrir_en_el_editor_elegido(self):
         self.asistente.editor = "sublime text"
