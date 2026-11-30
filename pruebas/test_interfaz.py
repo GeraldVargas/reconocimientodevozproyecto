@@ -1,7 +1,8 @@
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+import numpy as np
 from streamlit.testing.v1 import AppTest
 from asistente import Asistente
 from configuracion import BASE
@@ -9,13 +10,58 @@ from test_sistema import gmail_de_prueba
 
 
 class InterfazTest(unittest.TestCase):
+    def test_encender_apagar_y_crear_en_la_carpeta_elegida(self):
+        with (
+            tempfile.TemporaryDirectory() as carpeta,
+            patch("archivos.PREFERENCIA_CARPETA", Path(carpeta) / "destino.txt"),
+            patch("archivos.CARPETA_ARCHIVOS", Path(carpeta) / "archivos"),
+            patch("archivos.CARPETA_PLANTILLAS", Path(carpeta) / "plantillas"),
+            patch("configuracion.CARPETA_MODELOS", Path(carpeta) / "modelos"),
+            patch("sounddevice.InputStream") as entrada,
+            patch("reconocimiento.cargar_modelo", return_value=object()),
+            patch("reconocimiento.reconocer_voz", return_value="crea un archivo de se más más llamado demo") as transcribir,
+            patch("asistente.abrir_aplicacion") as abrir,
+            patch("voz.hablar"),
+        ):
+            app = AppTest.from_file(str(BASE / "app.py"), default_timeout=30).run()
+            def pulsar(etiqueta):
+                next(b for b in app.button if b.label == etiqueta).click().run()
+                self.assertFalse(app.exception)
+
+            destino = Path(carpeta).resolve() / "Mis programas"
+            next(t for t in app.text_input if t.label == "Carpeta de destino").input(str(destino))
+            pulsar("Guardar carpeta")
+            pulsar("Encender micrófono")
+            callback = entrada.call_args.kwargs["callback"]
+            callback(np.ones((25, 1), dtype=np.float32), 25, None, Mock(input_overflow=False))
+            app.run()
+            transcribir.assert_not_called()
+            abrir.assert_not_called()
+            pulsar("Apagar micrófono y procesar")
+            transcribir.assert_called_once()
+            self.assertEqual(transcribir.call_args.args[0].tolist(), [32767] * 25)
+            self.assertTrue((destino / "demo.cpp").is_file())
+            app.run()
+            transcribir.assert_called_once()
+            abrir.assert_called_once()
+            self.assertIn("Encender micrófono", [b.label for b in app.button])
+            next(t for t in app.text_input if t.label == "Escribe una orden o corrige el dictado").input(
+                "crea un archivo de llamado suma"
+            )
+            pulsar("Ejecutar orden")
+            self.assertFalse((destino / "suma.c").exists())
+            pulsar("C")
+            self.assertTrue((destino / "suma.c").is_file())
+            otra = AppTest.from_file(str(BASE / "app.py"), default_timeout=30).run()
+            self.assertEqual(next(t.value for t in otra.text_input if t.label == "Carpeta de destino"), str(destino))
+
     def test_guardar_plantilla_y_usarla_en_otra_sesion(self):
         codigo = "// Mi plantilla\nint main() {\n    return 0;\n}\n"
         with (
             tempfile.TemporaryDirectory() as carpeta,
             patch("archivos.CARPETA_PLANTILLAS", Path(carpeta) / "plantillas"),
             patch("archivos.CARPETA_ARCHIVOS", Path(carpeta) / "archivos"),
-            patch("configuracion.CARPETA_ARCHIVOS", Path(carpeta) / "archivos"),
+            patch("archivos.PREFERENCIA_CARPETA", Path(carpeta) / "destino.txt"),
             patch("configuracion.CARPETA_MODELOS", Path(carpeta) / "modelos"),
             patch("asistente.abrir_aplicacion") as abrir,
             patch("voz.hablar") as hablar,

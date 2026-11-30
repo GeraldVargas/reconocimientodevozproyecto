@@ -28,17 +28,76 @@ def extraer_numero(texto, defecto=None):
     return defecto
 
 
+LENGUAJES = {
+    "c": ".c", "c++": ".cpp", "cpp": ".cpp", "c mas mas": ".cpp",
+    "c plus plus": ".cpp", "c pe pe": ".cpp", "c pepe": ".cpp", "mas mas": ".cpp", "plus plus": ".cpp",
+    "java": ".java", "yava": ".java", "jaba": ".java", "yaba": ".java",
+    "python": ".py", "piton": ".py", "paiton": ".py", "payton": ".py", "py": ".py",
+}
+MARCA_NOMBRE = r"(?:llamad[oa]|que se llam[ea]|con (?:el )?nombre(?: de)?)"
+INTRO_NOMBRE = re.compile(rf"^{MARCA_NOMBRE}(?:\s+|$)", re.I)
+
+
+def extension_lenguaje(texto):
+    lenguaje = re.sub(r"^(?:(?:de|en) )?(?:lenguaje )?", "", normalizar(texto))
+    lenguaje = re.sub(r"^(?:ce|se)(?=[ +]|$)", "c", lenguaje)
+    lenguaje = re.sub(r"\s*\+\s*\+", "++", lenguaje)
+    return LENGUAJES.get(lenguaje)
+
+
 def nombre_archivo(texto):
-    texto = re.sub(r"\s+punto\s+", ".", texto.strip(), flags=re.I)
-    for hablado, extension in {
-        "ce pe pe": "cpp", "c plus plus": "cpp", "c mas mas": "cpp",
-        "c++": "cpp", "yava": "java", "piton": "py", "python": "py",
-        "texto": "txt", "te equis te": "txt",
-    }.items():
-        if normalizar(texto).endswith("." + hablado):
-            texto = texto[:texto.rfind(".") + 1] + extension
-            break
+    texto = re.sub(r"\s+puntos?\s+", ".", texto.strip(), flags=re.I)
+    base, punto, sufijo = texto.rpartition(".")
+    if punto:
+        extension = extension_lenguaje(sufijo)
+        if extension is None and normalizar(sufijo) in {"texto", "te equis te"}:
+            extension = ".txt"
+        if extension and "." + sufijo.lower() != extension:
+            return base + extension
     return texto
+
+
+def nombre_con_extension(texto, extension):
+    nombre = nombre_archivo(INTRO_NOMBRE.sub("", texto.strip()))
+    if not nombre or nombre.lower().endswith(extension):
+        return nombre
+    if "." in nombre:
+        raise ValueError(f"Para este lenguaje usa un nombre sin extensión o que termine en {extension}.")
+    return nombre + extension
+
+
+def archivo_por_lenguaje(descripcion):
+    descripcion = re.sub(r"^de(?:java|jaba)(?=\s|$)", "de java", descripcion, flags=re.I)
+    inicio = re.match(r"^(?:de|en)(?:\s+|$)(?:lenguaje\s+)?", descripcion, re.I)
+    if inicio:
+        resto = descripcion[inicio.end():]
+        palabras = resto.split()
+        # Las formas más largas, como «ce más más», se prueban antes de «ce».
+        for cantidad in range(min(3, len(palabras)), 0, -1):
+            extension = extension_lenguaje(" ".join(palabras[:cantidad]))
+            if extension:
+                return " ".join(palabras[cantidad:]), extension
+        # Si el dictado omitió el lenguaje, conserva el nombre que sí se oyó.
+        marca = re.search(rf"(?<!\S){MARCA_NOMBRE}(?:\s+|$)(.*)$", resto, re.I)
+        return (marca.group(1) if marca else ""), None
+    final = re.fullmatch(r"(.+?)\s+(?:de|en)\s+(.+)", descripcion, re.I)
+    if final:
+        extension = extension_lenguaje(final.group(2))
+        if extension:
+            return final.group(1), extension
+    return None
+
+
+def orden_por_lenguaje(nombre, extension, plantilla):
+    orden = {"intencion": "crear_archivo", "nombre": nombre, "extension": extension, "plantilla": plantilla}
+    if extension is None:
+        orden["falta_lenguaje"] = True
+        return orden
+    nombre = nombre_con_extension(nombre, extension)
+    accion = f"crea el archivo {nombre[:-len(extension)]}" if nombre else "crea un archivo"
+    orden["nombre"] = nombre
+    orden["texto_modelo"] = f"{accion} punto {extension[1:]}" + (" con plantilla" if plantilla else "")
+    return orden
 
 
 def interpretar(texto):
@@ -56,7 +115,8 @@ def interpretar(texto):
         nombre = re.sub(r"\s+por favor$", "", nombre)
         return {"intencion": "abrir_aplicacion", "nombre": nombre}
 
-    if re.match(r"^(crea|crear|creame|genera|generar)\b", limpio):
+    solo_archivo = re.match(r"^(?:(?:un|el) )?archivo (?:de|en|dejaba|dejava)(?: |$)", limpio)
+    if solo_archivo or re.match(r"^(crea|crear|creame|genera|generar)\b", limpio):
         opcion = re.search(r"\s+(?:(con|sin) (?:mi |la |el )?(?:plantilla|template)|vac[ií]o)\s*$", original, re.I)
         plantilla = None
         texto_modelo = texto
@@ -65,9 +125,22 @@ def interpretar(texto):
             original = original[:opcion.start()]
             # Usa las formas de la orden que ya conocen los modelos entrenados.
             texto_modelo = original + (" con plantilla" if plantilla else "")
-        nombre = re.sub(r"^\S+\s*(?:(?:un|el)\s+)?(?:archivo\s+)?(?:llamado\s+)?", "", original, flags=re.I)
+        descripcion = original if solo_archivo else re.sub(r"^\S+\s*", "", original)
+        descripcion = re.sub(r"^(?:(?:un|el)\s+)?(?:archivo(?:\s+|$))?", "", descripcion, flags=re.I)
+        descripcion = INTRO_NOMBRE.sub("", descripcion)
+        por_lenguaje = archivo_por_lenguaje(descripcion)
+        if por_lenguaje is not None:
+            nombre, extension = por_lenguaje
+            return orden_por_lenguaje(nombre, extension, plantilla)
+        nombre = nombre_archivo(descripcion)
+        if nombre != descripcion:
+            extension = extension_lenguaje(nombre.rpartition(".")[2])
+            if extension:
+                return orden_por_lenguaje(nombre, extension, plantilla)
+        if not nombre or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]{0,63}", nombre):
+            return orden_por_lenguaje(nombre, None, plantilla)
         return {
-            "intencion": "crear_archivo", "nombre": nombre_archivo(nombre),
+            "intencion": "crear_archivo", "nombre": nombre,
             "plantilla": plantilla, "texto_modelo": texto_modelo,
         }
 

@@ -31,11 +31,14 @@ La descarga de Vosk se hace una vez. Voz, aplicaciones y archivos funcionan loca
 | Cancelar | Descarta el borrador, termina el dictado o cancela la creación del archivo pendiente. |
 | Abre Sublime Text | Inicia el editor instalado. |
 | Abre la calculadora | Inicia la aplicación detectada. |
-| Crea el archivo demo punto cpp | Ofrece la plantilla que guardaste para C++. Si todavía no guardaste una, crea el archivo vacío. |
-| Crea el archivo MiClase.java con plantilla | Usa tu plantilla de Java o, si todavía no guardaste una, el ejemplo incluido. |
+| Crea un archivo de ce más más llamado demo | Crea `demo.cpp` y ofrece tu plantilla de C++ si guardaste una. |
+| Crea un archivo de ce llamado suma | Crea `suma.c`. |
+| Crea un archivo de Java llamado MiClase con plantilla | Crea `MiClase.java` con tu plantilla o el ejemplo incluido. |
+| Crea un archivo de Python llamado tarea | Crea `tarea.py`. |
+| Archivo de Python | Pregunta cómo se llamará el archivo. Puedes contestar «tarea». |
 | Ayuda | Lee ejemplos de órdenes. |
 
-Pulsa **Escuchar una orden**, espera el aviso **Habla ahora** y habla durante los segundos configurados. Puedes usar el campo escrito cuando el dictado no reconozca un nombre. La primera carga de Vosk tarda más que las siguientes.
+Pulsa **Encender micrófono**, habla cuando veas **Grabando** y pulsa **Apagar micrófono y procesar** al terminar. Entonces Vosk transcribe la grabación y el asistente interpreta la orden. Repite estos dos pasos para cada respuesta por voz. También puedes escribirla. La primera carga de Vosk tarda más que las siguientes.
 
 ## Conectar Gmail
 
@@ -59,9 +62,11 @@ Se abren las aplicaciones detectadas o registradas. Los nombres desconocidos no 
 
 Elige el editor en esa misma pestaña. Al decir «abre Sublime Text», también se selecciona para los archivos siguientes. El archivo se crea directamente con Python y se abre en el editor: no se simulan clics ni pulsaciones del teclado. [Sublime admite recibir rutas de archivos por línea de comandos](https://www.sublimetext.com/docs/command_line.html).
 
-Los archivos se guardan en `archivos_creados/`. Se admiten `.cpp`, `.java`, `.py`, `.txt` y `.md`, sin rutas, espacios ni nombres reservados de Windows. No se sobrescriben archivos existentes.
+En **Aplicaciones y archivos**, escribe la **Carpeta de destino** y pulsa **Guardar carpeta**. Puedes pegar una ruta completa de Windows o indicar una carpeta relativa al proyecto. La aplicación crea la carpeta si hace falta y recuerda tu elección al reiniciar. Para volver a `archivos_creados/`, guarda el campo vacío. Si ya pediste un archivo y queda por decidir su nombre o plantilla, ese archivo conserva el destino que tenía al pedirlo.
 
-En la pestaña **Plantillas**, elige `.cpp`, `.java` o `.py`, pega tu código y pulsa **Guardar plantilla**. Cada extensión conserva su plantilla al cerrar el asistente. Para quitarla, borra su contenido y vuelve a guardar.
+Se admiten `.c`, `.cpp`, `.java`, `.py`, `.txt` y `.md`, sin rutas, espacios ni nombres reservados de Windows en el nombre del archivo. No se sobrescriben archivos existentes. Puedes decir el lenguaje y el nombre en una sola orden, o decir «archivo de Java» y contestar con el nombre cuando se te pregunte. También se reconoce «punto se pe pe» como `.cpp`. Si en una orden por lenguaje Vosk omite el lenguaje, el asistente conserva el nombre que oyó y te deja indicar el lenguaje por voz o con los botones.
+
+En la pestaña **Plantillas**, elige `.c`, `.cpp`, `.java` o `.py`, pega tu código y pulsa **Guardar plantilla**. Cada extensión conserva su plantilla al cerrar el asistente. Para quitarla, borra su contenido y vuelve a guardar.
 
 Al pedir «crea el archivo demo punto cpp», el asistente pregunta si quieres usar tu plantilla de C++ solo si guardaste una. Contesta «sí» para copiar tu código tal como lo guardaste, «no» para crear el archivo vacío o «cancelar» para descartar la creación. También puedes pulsar los botones en pantalla. El archivo se abre en el editor después de elegir. Puedes indicar tu elección desde el principio con «sin plantilla» o «con plantilla». Si pides expresamente «con plantilla» y todavía no guardaste una para ese lenguaje, se usa el ejemplo incluido.
 
@@ -104,7 +109,7 @@ La memoria de la conversación está en `Asistente`: correo seleccionado, dictad
 ## Demostración sugerida
 
 1. «Abre Sublime Text».
-2. «Crea el archivo demo punto cpp con plantilla».
+2. «Crea un archivo de ce más más llamado demo con plantilla».
 3. Conectar Gmail y decir «Muéstrame mis últimos tres correos».
 4. «Lee el primero».
 5. «Responde al primero diciendo gracias, recibí el documento».
@@ -126,6 +131,7 @@ Se conserva el programa original de captura para explicar las etapas por separad
 ```powershell
 .\.venv\Scripts\python.exe main.py --microfonos
 .\.venv\Scripts\python.exe main.py --analizar
+.\.venv\Scripts\python.exe main.py --reconocer
 .\.venv\Scripts\python.exe main.py --reconocer --duracion 8
 ```
 

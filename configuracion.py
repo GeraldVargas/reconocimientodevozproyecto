@@ -2,6 +2,7 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
 CARPETA_ARCHIVOS = BASE / "archivos_creados"
+PREFERENCIA_CARPETA = BASE / "carpeta_archivos_local.txt"
 CARPETA_PLANTILLAS = BASE / "plantillas_locales"
 CARPETA_MODELOS = BASE / "models" / "intenciones"
 CARPETA_CREDENCIALES = BASE / ".credentials"

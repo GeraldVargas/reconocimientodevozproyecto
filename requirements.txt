@@ -2,7 +2,7 @@ numpy
 sounddevice
 vosk
 torch>=2.6
-streamlit>=1.52
+streamlit>=1.53
 pyttsx3
 google-api-python-client
 google-auth-oauthlib

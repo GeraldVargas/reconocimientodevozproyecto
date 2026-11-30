@@ -1,7 +1,8 @@
 import argparse
 import sys
+from sounddevice import PortAudioError
 
-from audio import capturar_audio, listar_microfonos
+from audio import Grabadora, capturar_audio, listar_microfonos
 from preprocesamiento import analizar_audio, preprocesar_audio
 from reconocimiento import cargar_modelo, reconocer_voz
 
@@ -26,11 +27,11 @@ def main():
     opciones.add_argument("--analizar", action="store_true", help="Muestra el análisis del audio.")
     opciones.add_argument("--preprocesar", action="store_true", help="Convierte audio a PCM int16.")
     opciones.add_argument("--reconocer", action="store_true", help="Transcribe con Vosk.")
-    parser.add_argument("--duracion", type=float, default=5, help="Duración de la grabación en segundos.")
+    parser.add_argument("--duracion", type=float, help="Fija los segundos para una prueba. Por defecto, pulsa Intro para encender y apagar.")
     parser.add_argument("--dispositivo", type=int, help="Índice del micrófono que se utilizará.")
     argumentos = parser.parse_args()
 
-    if argumentos.duracion <= 0:
+    if argumentos.duracion is not None and argumentos.duracion <= 0:
         parser.error("La duración debe ser mayor que cero.")
 
     try:
@@ -48,8 +49,18 @@ def main():
             modelo = cargar_modelo()
             print("Modelo cargado.\n")
 
-        print("Iniciando grabación...")
-        audio = capturar_audio(argumentos.duracion, dispositivo=argumentos.dispositivo)
+        if argumentos.duracion is None:
+            grabadora = Grabadora()
+            input("Pulsa Intro para encender el micrófono. ")
+            try:
+                grabadora.iniciar(argumentos.dispositivo)
+                input("Grabando. Pulsa Intro para apagar el micrófono. ")
+                audio = grabadora.detener()
+            finally:
+                grabadora.detener(descartar=True)
+        else:
+            print("Iniciando grabación...")
+            audio = capturar_audio(argumentos.duracion, dispositivo=argumentos.dispositivo)
         print("Grabación finalizada.\n")
 
         if argumentos.capturar:
@@ -73,7 +84,10 @@ def main():
                 print(texto)
             else:
                 print("No se obtuvo una transcripción.")
-    except (RuntimeError, ValueError, FileNotFoundError) as error:
+    except (EOFError, KeyboardInterrupt):
+        print("\nGrabación cancelada.", file=sys.stderr)
+        return 1
+    except (RuntimeError, ValueError, OSError, PortAudioError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 

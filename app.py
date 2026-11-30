@@ -2,9 +2,9 @@ import json
 import streamlit as st
 
 from aplicaciones import descubrir_aplicaciones, registrar_aplicacion
-from archivos import EXTENSIONES_PLANTILLA, guardar_plantilla, leer_plantilla
+from archivos import EXTENSIONES_PLANTILLA, carpeta_de_archivos, guardar_carpeta_archivos, guardar_plantilla, leer_plantilla
 from asistente import Asistente
-from configuracion import BASE, CARPETA_ARCHIVOS, CARPETA_MODELOS
+from configuracion import BASE, CARPETA_MODELOS
 
 st.set_page_config(page_title="Asistente de voz", layout="wide")
 
@@ -13,6 +13,23 @@ st.set_page_config(page_title="Asistente de voz", layout="wide")
 def modelo_voz():
     from reconocimiento import cargar_modelo
     return cargar_modelo()
+
+
+@st.cache_resource(scope="session", on_release=lambda grabadora: grabadora.detener(descartar=True))
+def grabadora_de_sesion():
+    from audio import Grabadora
+    return Grabadora()
+
+
+def cambiar_microfono(encender, dispositivo=None):
+    try:
+        grabadora = grabadora_de_sesion()
+        if encender:
+            grabadora.iniciar(dispositivo)
+        else:
+            st.session_state.audio_detenido = grabadora.detener()
+    except Exception as error:
+        st.session_state.error_microfono = str(error)
 
 
 @st.cache_resource
@@ -27,6 +44,8 @@ if "asistente" not in st.session_state:
     st.session_state.ultima_orden = ""
 
 asistente = st.session_state.asistente
+grabadora = grabadora_de_sesion()
+grabando = grabadora.grabando
 
 st.title("Asistente de voz")
 st.caption("Tu correo, tus aplicaciones y tus archivos. Habla o escribe una instrucción.")
@@ -34,16 +53,15 @@ st.caption("Tu correo, tus aplicaciones y tus archivos. Habla o escribe una inst
 with st.sidebar:
     st.header("Configuración")
     sonido = st.toggle("Responder en voz alta", value=True)
-    duracion = st.slider("Segundos de grabación", 3, 30, 7)
     dispositivos = [{"indice": None, "nombre": "Micrófono predeterminado"}]
-    if st.button("Buscar micrófonos"):
+    if st.button("Buscar micrófonos", disabled=grabando):
         try:
             from audio import listar_microfonos
             st.session_state.microfonos = listar_microfonos()
         except Exception as error:
             st.error(f"No pude consultar los micrófonos: {error}")
     dispositivos += st.session_state.get("microfonos", [])
-    elegido = st.selectbox("Micrófono", dispositivos, format_func=lambda d: d["nombre"])
+    elegido = st.selectbox("Micrófono", dispositivos, format_func=lambda d: d["nombre"], disabled=grabando)
 
     st.divider()
     st.subheader("Gmail")
@@ -91,7 +109,7 @@ def ejecutar(texto):
         respuesta = f"No pude completar la operación: {error}"
     st.session_state.historial.append({"orden": texto, "respuesta": respuesta})
     st.session_state.historial = st.session_state.historial[-20:]
-    if sonido:
+    if sonido and not grabadora.grabando:
         try:
             from voz import hablar
             with st.spinner("Leyendo respuesta…"):
@@ -102,8 +120,14 @@ def ejecutar(texto):
 
 col_voz, col_texto = st.columns([1, 3])
 with col_voz:
-    escuchar = st.button("Escuchar una orden", type="primary", width="stretch")
-    st.caption("Pulsa y espera a que aparezca «Habla ahora».")
+    if grabando:
+        st.button("Apagar micrófono y procesar", type="primary", width="stretch",
+                  on_click=cambiar_microfono, args=(False,))
+        st.info("Grabando. Habla ahora.")
+    else:
+        st.button("Encender micrófono", type="primary", width="stretch",
+                  on_click=cambiar_microfono, args=(True, elegido["indice"]))
+        st.caption("Enciéndelo para hablar y apágalo al terminar.")
 with col_texto:
     with st.form("orden_escrita", clear_on_submit=True):
         texto = st.text_input("Escribe una orden o corrige el dictado", placeholder="Abre Sublime Text")
@@ -111,22 +135,31 @@ with col_texto:
 
 if ejecutar_texto and texto.strip():
     ejecutar(texto)
-if escuchar:
+if error_microfono := st.session_state.pop("error_microfono", None):
+    st.error(f"No pude grabar la orden. {error_microfono}")
+audio = st.session_state.pop("audio_detenido", None)
+if audio is not None:
     try:
-        from audio import capturar_audio
         from preprocesamiento import preprocesar_audio
         from reconocimiento import reconocer_voz
-        with st.spinner("Preparando reconocimiento de voz…"):
-            modelo = modelo_voz()
-        with st.spinner(f"Habla ahora. Estoy escuchando durante {duracion} segundos…"):
-            audio = capturar_audio(duracion, dispositivo=elegido["indice"])
         with st.spinner("Transcribiendo…"):
-            transcripcion = reconocer_voz(preprocesar_audio(audio), modelo)
+            transcripcion = reconocer_voz(preprocesar_audio(audio), modelo_voz())
         ejecutar(transcripcion)
     except Exception as error:
         st.error(f"No pude escuchar: {error}")
 
-if asistente.archivo_pendiente:
+if asistente.archivo_pendiente and asistente.archivo_pendiente.get("falta_lenguaje"):
+    st.subheader("¿De qué lenguaje es el archivo?")
+    for columna, lenguaje in zip(st.columns(5), ("C", "C++", "Java", "Python", "Cancelar")):
+        if columna.button(lenguaje, key=f"elegir_lenguaje_{lenguaje}"):
+            ejecutar(lenguaje)
+            st.rerun()
+elif asistente.archivo_pendiente and asistente.archivo_pendiente["nombre"] is None:
+    st.info(f"¿Qué nombre le damos al archivo {asistente.archivo_pendiente['extension']}? Puedes decirlo o escribirlo.")
+    if st.button("Cancelar creación"):
+        ejecutar("cancelar")
+        st.rerun()
+elif asistente.archivo_pendiente:
     st.subheader(f"¿Usar tu plantilla en {asistente.archivo_pendiente['nombre']}?")
     usar, vacio, cancelar_archivo = st.columns(3)
     if usar.button("Sí, usar plantilla", type="primary"):
@@ -139,7 +172,7 @@ if asistente.archivo_pendiente:
         ejecutar("cancelar")
         st.rerun()
 if asistente.esperando_dictado:
-    st.info("Esperando el texto de tu respuesta. Pulsa Escuchar o escríbelo arriba. Di cancelar para salir.")
+    st.info("Dicta tu respuesta con el micrófono o escríbela arriba. Di cancelar para salir.")
 if asistente.pendiente:
     st.subheader("Revisa tu respuesta antes de enviarla")
     st.text(f"Para: {asistente.pendiente['destinatario']}\nAsunto: {asistente.pendiente['asunto']}")
@@ -158,7 +191,7 @@ conversacion, correos, aplicaciones, plantillas, guia = st.tabs(
 
 with conversacion:
     if not st.session_state.historial:
-        st.info("Empieza con «abre Sublime Text» o «crea el archivo demo punto cpp».")
+        st.info("Empieza con «abre Sublime Text» o «crea un archivo de Python llamado tarea».")
     for mensaje in reversed(st.session_state.historial):
         with st.container(border=True):
             st.caption("Tú")
@@ -190,6 +223,24 @@ with correos:
     st.caption("Leer aquí no cambia el estado de leído en Gmail. Las respuestas se envían solo después de confirmarlas.")
 
 with aplicaciones:
+    st.subheader("Carpeta de archivos")
+    try:
+        destino = carpeta_de_archivos()
+    except (OSError, ValueError) as error:
+        destino = None
+        st.error(f"No pude leer la carpeta guardada. {error}")
+    with st.form("destino_archivos"):
+        ruta_destino = st.text_input(
+            "Carpeta de destino", value=str(destino) if destino else "",
+            help="Pega una ruta o indica una carpeta relativa al proyecto. Se creará si hace falta. "
+                 "Deja el campo vacío para volver a archivos_creados.",
+        )
+        if st.form_submit_button("Guardar carpeta"):
+            try:
+                destino = guardar_carpeta_archivos(ruta_destino)
+                st.success(f"Los próximos archivos se guardarán en {destino}.")
+            except (OSError, ValueError, RuntimeError) as error:
+                st.error(f"No pude guardar la carpeta. {error}")
     st.subheader("Aplicaciones disponibles")
     st.caption("Puedes abrir las aplicaciones detectadas por su nombre. Registra cualquier aplicación que falte.")
     if st.button("Actualizar aplicaciones"):
@@ -210,11 +261,13 @@ with aplicaciones:
                 st.rerun()
             except (ValueError, OSError) as error:
                 st.error(str(error))
-    st.subheader("Archivos creados")
-    st.code(str(CARPETA_ARCHIVOS), language=None)
-    st.caption("Puedes crear archivos .cpp, .java, .py, .txt y .md. Guarda tu código inicial en la pestaña Plantillas.")
-    if CARPETA_ARCHIVOS.exists():
-        st.dataframe([{"Archivo": p.name} for p in sorted(CARPETA_ARCHIVOS.iterdir()) if p.is_file()], hide_index=True)
+    st.subheader("Archivos en la carpeta de destino")
+    st.caption("Puedes crear archivos .c, .cpp, .java, .py, .txt y .md. Guarda tu código inicial en la pestaña Plantillas.")
+    try:
+        if destino and destino.is_dir():
+            st.dataframe([{"Archivo": p.name} for p in sorted(destino.iterdir()) if p.is_file()], hide_index=True)
+    except OSError as error:
+        st.warning(f"No pude mostrar los archivos de {destino}. {error}")
 
 with plantillas:
     extension = st.selectbox("Extensión de la plantilla", EXTENSIONES_PLANTILLA)
@@ -246,8 +299,10 @@ Confirmar envío
 Cancelar
 Abre Sublime Text
 Abre la calculadora
-Crea el archivo demo punto cpp
-Crea el archivo MiClase.java con plantilla
+Crea un archivo de ce más más llamado demo
+Crea un archivo de ce llamado suma
+Crea un archivo de Java llamado MiClase con plantilla
+Crea un archivo de Python llamado tarea
 Crea el archivo notas punto txt""", language=None)
     st.subheader("Cómo funciona")
     st.write("SoundDevice captura el micrófono → NumPy prepara el audio → Vosk lo transcribe → RNN/LSTM clasifica la intención → Python realiza la acción → pyttsx3 lee la respuesta.")

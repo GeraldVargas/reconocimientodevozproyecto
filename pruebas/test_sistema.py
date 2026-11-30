@@ -10,8 +10,9 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from aplicaciones import abrir_aplicacion
-from archivos import crear_archivo, guardar_plantilla
+from archivos import carpeta_de_archivos, crear_archivo, guardar_carpeta_archivos, guardar_plantilla
 from asistente import Asistente
+from audio import Grabadora
 from comandos import interpretar
 from correo import decodificar_mensaje, preparar_respuesta
 from preprocesamiento import analizar_audio, preprocesar_audio
@@ -48,6 +49,28 @@ class ComandosTest(unittest.TestCase):
         self.assertEqual(orden["nombre"], "template.cpp")
         self.assertTrue(orden["plantilla"])
         self.assertEqual(interpretar("crea el archivo MiClase.java")["nombre"], "MiClase.java")
+
+    def test_lenguaje_dictado_y_nombre(self):
+        casos = {
+            "crea un archivo de C++ llamado demo": "demo.cpp",
+            "crea un archivo de se más más que se llame suma": "suma.cpp",
+            "crea un archivo de más más llamado prueba": "prueba.cpp",
+            "archivo de ce llamado suma": "suma.c",
+            "crea el archivo Demo en Java": "Demo.java",
+            "crea un archivo de python con el nombre de tarea": "tarea.py",
+            "crea un archivo dejaba llamado tarea": "tarea.java",
+            "crea el archivo ejercicio punto se pe pe": "ejercicio.cpp",
+            "crea el archivo prueba puntos se pepe": "prueba.cpp",
+            "crea un archivo de Java llamado MiClase.java con plantilla": "MiClase.java",
+        }
+        for orden, nombre in casos.items():
+            with self.subTest(orden=orden):
+                self.assertEqual(interpretar(orden)["nombre"], nombre)
+        self.assertEqual(interpretar("archivo de C++")["extension"], ".cpp")
+        self.assertEqual(interpretar("crea el archivo prueba puntos se pepe")["texto_modelo"],
+                         interpretar("archivo de C++ llamado prueba")["texto_modelo"])
+        with self.assertRaises(ValueError):
+            interpretar("crea un archivo de C llamado prueba.py")
 
     def test_dictado_no_cambia_mayusculas_ni_numeros(self):
         orden = interpretar("Responde al segundo diciendo Sí, Ana: llegaré a las 5.")
@@ -100,6 +123,7 @@ class PlantillasTest(unittest.TestCase):
         raiz = Path(recursos.enter_context(tempfile.TemporaryDirectory())).resolve()
         self.archivos = raiz / "archivos"
         recursos.enter_context(patch("archivos.CARPETA_ARCHIVOS", self.archivos))
+        recursos.enter_context(patch("archivos.PREFERENCIA_CARPETA", raiz / "destino.txt"))
         recursos.enter_context(patch("archivos.CARPETA_PLANTILLAS", raiz / "plantillas"))
         self.abrir = recursos.enter_context(patch("asistente.abrir_aplicacion"))
         self.asistente = Asistente(catalogo={})
@@ -160,6 +184,43 @@ class PlantillasTest(unittest.TestCase):
         self.assertIsNone(self.asistente.archivo_pendiente)
         self.assertEqual(ruta.read_text(encoding="utf-8"), "contenido existente")
         self.abrir.assert_not_called()
+
+    def test_destino_del_archivo_se_conserva_durante_nombre_y_plantilla(self):
+        inicial = self.archivos.parent / "Mis programas"
+        siguiente = self.archivos.parent / "Otros archivos"
+        guardar_carpeta_archivos(f'"{inicial}"')
+        guardar_plantilla(".c", "int main(void) { return 0; }")
+        self.assertIn("nombre", self.asistente.procesar("archivo de ce"))
+        guardar_carpeta_archivos(str(siguiente))
+        with self.assertRaises(ValueError):
+            self.asistente.procesar("../fuera")
+        self.assertIn("plantilla", self.asistente.procesar("que se llame suma"))
+        self.asistente.procesar("sí")
+        self.assertEqual((inicial / "suma.c").read_text(), "int main(void) { return 0; }")
+        self.assertFalse((siguiente / "suma.c").exists())
+        otro = Asistente(catalogo={})
+        otro.procesar("crea un archivo de Python llamado tarea")
+        self.assertTrue((siguiente / "tarea.py").is_file())
+        with self.assertRaises(ValueError):
+            guardar_carpeta_archivos(str(siguiente / "tarea.py"))
+        self.assertEqual(carpeta_de_archivos(), siguiente)
+        guardar_carpeta_archivos("")
+        self.assertEqual(carpeta_de_archivos(), self.archivos)
+
+    def test_lenguaje_omitido_se_aclara_antes_de_crear(self):
+        resultado = self.asistente.procesar("crea un archivo de llamado suma")
+        self.assertIn("qué lenguaje", resultado)
+        self.asistente.procesar("no sé")
+        self.abrir.assert_not_called()
+        self.assertFalse(self.archivos.exists())
+        self.asistente.procesar("lenguaje ce")
+        self.assertTrue((self.archivos / "suma.c").is_file())
+        self.assertIsNone(self.asistente.archivo_pendiente)
+        self.abrir.assert_called_once()
+        self.asistente.procesar("crea un archivo llamado otro")
+        self.asistente.procesar("cancelar")
+        self.assertIsNone(self.asistente.archivo_pendiente)
+        self.abrir.assert_called_once()
 
 
 class CorreoTest(unittest.TestCase):
@@ -241,16 +302,55 @@ class ConversacionTest(unittest.TestCase):
 
     def test_crear_y_abrir_en_el_editor_elegido(self):
         self.asistente.editor = "sublime text"
-        with tempfile.TemporaryDirectory() as carpeta:
-            with patch("asistente.crear_archivo", side_effect=lambda nombre, plantilla: crear_archivo(nombre, plantilla, carpeta)):
-                with patch("asistente.abrir_aplicacion") as abrir:
-                    respuesta = self.asistente.procesar("crea el archivo template punto cpp con plantilla")
-                    self.assertIn("Archivo creado", respuesta)
-                    self.assertTrue((Path(carpeta) / "template.cpp").exists())
-                    self.assertEqual(abrir.call_args.args[0], "sublime text")
+        with (
+            tempfile.TemporaryDirectory() as carpeta,
+            patch("archivos.CARPETA_ARCHIVOS", Path(carpeta)),
+            patch("archivos.PREFERENCIA_CARPETA", Path(carpeta) / "destino.txt"),
+            patch("archivos.CARPETA_PLANTILLAS", Path(carpeta) / "plantillas"),
+            patch("asistente.abrir_aplicacion") as abrir,
+        ):
+            respuesta = self.asistente.procesar("crea el archivo template punto cpp con plantilla")
+            self.assertIn("Archivo creado", respuesta)
+            self.assertTrue((Path(carpeta) / "template.cpp").exists())
+            self.assertEqual(abrir.call_args.args[0], "sublime text")
 
 
 class AudioTest(unittest.TestCase):
+    def test_grabacion_manual_conserva_bloques_y_descarta_al_cerrar(self):
+        with patch("sounddevice.InputStream") as entrada:
+            grabadora = Grabadora()
+            grabadora.iniciar(3)
+            grabadora.iniciar(3)
+            entrada.assert_called_once()
+            self.assertEqual(entrada.call_args.kwargs["device"], 3)
+            recibir = entrada.call_args.kwargs["callback"]
+            muestras = np.array([[0.2], [0.4]], dtype=np.float32)
+            recibir(muestras, 2, None, Mock(input_overflow=False))
+            muestras[:] = 0
+            recibir(muestras, 2, None, Mock(input_overflow=False))
+            self.assertTrue(grabadora.grabando)
+            audio = grabadora.detener()
+            np.testing.assert_allclose(audio.ravel(), [0.2, 0.4, 0, 0])
+            self.assertFalse(grabadora.grabando)
+            self.assertIsNone(grabadora.detener())
+            grabadora.iniciar()
+            self.assertIsNone(grabadora.detener(descartar=True))
+            self.assertEqual(entrada.return_value.close.call_count, 2)
+
+    def test_fallo_o_grabacion_vacia_libera_el_microfono(self):
+        with patch("sounddevice.InputStream") as entrada:
+            grabadora = Grabadora()
+            entrada.return_value.start.side_effect = OSError("Micrófono ocupado")
+            with self.assertRaises(OSError):
+                grabadora.iniciar()
+            self.assertFalse(grabadora.grabando)
+            entrada.return_value.start.side_effect = None
+            grabadora.iniciar()
+            with self.assertRaisesRegex(ValueError, "vacía"):
+                grabadora.detener()
+            self.assertFalse(grabadora.grabando)
+            self.assertEqual(entrada.return_value.close.call_count, 2)
+
     def test_formato_pcm_y_analisis_compatible_con_main(self):
         muestras = np.array([[-2.0], [0.0], [2.0]], dtype=np.float32)
         pcm = preprocesar_audio(muestras)

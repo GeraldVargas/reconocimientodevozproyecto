@@ -6,6 +6,7 @@ vosk-model-*.zip
 .credentials/
 .cache/
 archivos_creados/
+carpeta_archivos_local.txt
 plantillas_locales/
 aplicaciones_locales.json
 .streamlit/secrets.toml
