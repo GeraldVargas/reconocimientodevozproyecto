@@ -1,5 +1,3 @@
-"""Punto de entrada para probar el módulo de reconocimiento de voz."""
-
 import argparse
 import sys
 
@@ -9,7 +7,6 @@ from reconocimiento import cargar_modelo, reconocer_voz
 
 
 def mostrar_analisis(audio):
-    """Muestra en terminal las características calculadas con NumPy."""
 
     info = analizar_audio(audio)
     print(f"Muestras: {info['numero_muestras']}")

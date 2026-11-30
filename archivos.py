@@ -1,5 +1,3 @@
-"""Crea archivos nuevos dentro de una carpeta. Nunca sobrescribe uno existente."""
-
 from pathlib import Path
 import re
 

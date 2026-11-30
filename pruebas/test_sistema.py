@@ -1,5 +1,3 @@
-"""Pruebas locales con correos simulados; nunca envían mensajes reales."""
-
 import base64
 from email import policy
 from email.message import EmailMessage

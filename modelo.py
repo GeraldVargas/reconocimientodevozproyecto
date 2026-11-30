@@ -1,5 +1,3 @@
-"""La misma red permite comparar RNN y LSTM cambiando una capa."""
-
 import re
 import torch
 from torch import nn
@@ -32,7 +30,6 @@ class RedIntenciones(nn.Module):
 
     def forward(self, entradas, longitudes):
         vectores = self.embedding(entradas)
-        # Ignorar relleno evita que los ceros cambien el resumen de la frase.
         secuencias = pack_padded_sequence(vectores, longitudes.cpu(), batch_first=True, enforce_sorted=False)
         _, oculto = self.recurrente(secuencias)
         if isinstance(oculto, tuple):

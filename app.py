@@ -1,5 +1,3 @@
-"""Interfaz local. Ejecutar con: python -m streamlit run app.py"""
-
 import json
 import streamlit as st
 
@@ -7,7 +5,7 @@ from aplicaciones import descubrir_aplicaciones, registrar_aplicacion
 from asistente import Asistente
 from configuracion import BASE, CARPETA_ARCHIVOS, CARPETA_MODELOS
 
-st.set_page_config(page_title="Asistente de voz", page_icon="🎙️", layout="wide")
+st.set_page_config(page_title="Asistente de voz", layout="wide")
 
 
 @st.cache_resource
@@ -29,7 +27,7 @@ if "asistente" not in st.session_state:
 
 asistente = st.session_state.asistente
 
-st.title("🎙️ Asistente de voz")
+st.title("Asistente de voz")
 st.caption("Tu correo, tus aplicaciones y tus archivos. Habla o escribe una instrucción.")
 
 with st.sidebar:
@@ -103,7 +101,7 @@ def ejecutar(texto):
 
 col_voz, col_texto = st.columns([1, 3])
 with col_voz:
-    escuchar = st.button("🎙️ Escuchar una orden", type="primary", width="stretch")
+    escuchar = st.button("Escuchar una orden", type="primary", width="stretch")
     st.caption("Pulsa y espera a que aparezca «Habla ahora».")
 with col_texto:
     with st.form("orden_escrita", clear_on_submit=True):
@@ -147,9 +145,11 @@ with conversacion:
     if not st.session_state.historial:
         st.info("Empieza con «abre Sublime Text» o «crea el archivo template punto cpp con plantilla».")
     for mensaje in reversed(st.session_state.historial):
-        with st.chat_message("user"):
+        with st.container(border=True):
+            st.caption("Tú")
             st.text(mensaje["orden"])
-        with st.chat_message("assistant"):
+        with st.container(border=True):
+            st.caption("Asistente")
             st.text(mensaje["respuesta"])
     if asistente.ultimo_analisis:
         with st.expander("Cómo se interpretó la última orden"):

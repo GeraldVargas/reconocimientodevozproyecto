@@ -1,5 +1,3 @@
-"""Extrae los datos de una orden. No abre programas ni envía mensajes."""
-
 import re
 import unicodedata
 
@@ -31,7 +29,6 @@ def extraer_numero(texto, defecto=None):
 
 
 def nombre_archivo(texto):
-    """Traduce el dictado del nombre, sin eliminar rutas que deban rechazarse."""
     texto = re.sub(r"\s+punto\s+", ".", texto.strip(), flags=re.I)
     for hablado, extension in {
         "ce pe pe": "cpp", "c plus plus": "cpp", "c mas mas": "cpp",
@@ -45,7 +42,6 @@ def nombre_archivo(texto):
 
 
 def interpretar(texto):
-    """Comandos explícitos para probar sin entrenar y validar los datos de la red."""
     original = texto.strip()
     limpio = normalizar(original)
     limpio = re.sub(r"^(por favor |puedes |podrias )+", "", limpio)
@@ -67,7 +63,6 @@ def interpretar(texto):
         return {"intencion": "crear_archivo", "nombre": nombre_archivo(nombre), "plantilla": plantilla}
 
     if re.match(r"^(responde|responder|contesta|contestar)\b", limpio):
-        # El texto dictado conserva mayúsculas, acentos y puntuación.
         partes = re.split(r"\s+(?:diciendo|con el mensaje|que)\s+|:\s*", original, maxsplit=1, flags=re.I)
         return {
             "intencion": "responder_correo",

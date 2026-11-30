@@ -1,5 +1,3 @@
-"""Descarga una vez el modelo oficial en español de Vosk (aproximadamente 39 MB)."""
-
 from pathlib import Path
 from urllib.request import urlopen
 from zipfile import ZipFile

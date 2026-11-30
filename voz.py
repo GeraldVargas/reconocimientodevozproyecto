@@ -1,6 +1,3 @@
-"""Salida de voz local mediante las voces instaladas en Windows."""
-
-
 def hablar(texto):
     import pyttsx3
 

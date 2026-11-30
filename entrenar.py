@@ -1,5 +1,3 @@
-"""Entrena dos redes pequeñas con los mismos datos y evalúa frases separadas."""
-
 import argparse
 import json
 import torch
@@ -70,7 +68,7 @@ def entrenar(epocas=70):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Entrena dos redes pequeñas con los mismos datos y evalúa frases separadas.')
     parser.add_argument("--epocas", type=int, default=70)
     opciones = parser.parse_args()
     if opciones.epocas < 1:

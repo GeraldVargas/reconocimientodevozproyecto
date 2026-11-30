@@ -1,5 +1,3 @@
-"""Prueba Streamlit con una cuenta simulada y sin reproducir audio."""
-
 import unittest
 from streamlit.testing.v1 import AppTest
 from asistente import Asistente

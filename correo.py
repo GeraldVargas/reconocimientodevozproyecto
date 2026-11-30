@@ -1,5 +1,3 @@
-"""Acceso a Gmail: autorización, consulta, lectura y respuesta en el mismo hilo."""
-
 import base64
 from email import policy
 from email.parser import BytesParser
@@ -16,7 +14,6 @@ SCOPES = [
 
 
 class TextoHTML(HTMLParser):
-    """Recupera texto de correos HTML sin mostrar HTML ni cargar recursos externos."""
 
     def __init__(self):
         super().__init__()
@@ -65,7 +62,6 @@ def decodificar_mensaje(recurso):
 
 
 def preparar_respuesta(correo, texto, remitente):
-    """Construye el mensaje, pero NO lo envía."""
     destinatario = parseaddr(correo["responder_a"])[1]
     if not texto.strip() or "@" not in destinatario:
         raise ValueError("La respuesta necesita texto y un destinatario válido.")
@@ -151,5 +147,4 @@ class Gmail:
 
     def enviar(self, respuesta):
         self.verificar_conexion()
-        # No reintentar automáticamente: un fallo de red puede ocurrir después del envío.
         return self.servicio.users().messages().send(userId="me", body=respuesta["recurso"]).execute(num_retries=0)

@@ -1,5 +1,3 @@
-"""Coordina los módulos y recuerda el correo seleccionado y la respuesta pendiente."""
-
 from aplicaciones import abrir_aplicacion, descubrir_aplicaciones
 from archivos import crear_archivo
 from comandos import interpretar, normalizar

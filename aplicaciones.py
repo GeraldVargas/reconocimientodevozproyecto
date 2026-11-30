@@ -1,5 +1,3 @@
-"""Catálogo de aplicaciones de Windows y apertura sin ejecutar comandos de shell."""
-
 import json
 import os
 from pathlib import Path
@@ -12,7 +10,6 @@ from configuracion import CATALOGO_LOCAL
 
 def descubrir_aplicaciones():
     catalogo = {}
-    # Los accesos del menú Inicio permiten encontrar muchos programas sin fijar rutas.
     for variable in ("PROGRAMDATA", "APPDATA"):
         if os.environ.get(variable):
             inicio = Path(os.environ[variable]) / "Microsoft/Windows/Start Menu/Programs"

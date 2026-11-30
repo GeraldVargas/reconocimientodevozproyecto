@@ -1,5 +1,3 @@
-"""Rutas compartidas. Todo se guarda junto al proyecto, no en una ruta fija."""
-
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
