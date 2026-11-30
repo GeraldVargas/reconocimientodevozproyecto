@@ -2,6 +2,7 @@ import json
 import streamlit as st
 
 from aplicaciones import descubrir_aplicaciones, registrar_aplicacion
+from archivos import EXTENSIONES_PLANTILLA, guardar_plantilla, leer_plantilla
 from asistente import Asistente
 from configuracion import BASE, CARPETA_ARCHIVOS, CARPETA_MODELOS
 
@@ -125,6 +126,18 @@ if escuchar:
     except Exception as error:
         st.error(f"No pude escuchar: {error}")
 
+if asistente.archivo_pendiente:
+    st.subheader(f"¿Usar tu plantilla en {asistente.archivo_pendiente['nombre']}?")
+    usar, vacio, cancelar_archivo = st.columns(3)
+    if usar.button("Sí, usar plantilla", type="primary"):
+        ejecutar("sí")
+        st.rerun()
+    if vacio.button("No, crear vacío"):
+        ejecutar("no")
+        st.rerun()
+    if cancelar_archivo.button("Cancelar creación"):
+        ejecutar("cancelar")
+        st.rerun()
 if asistente.esperando_dictado:
     st.info("Esperando el texto de tu respuesta. Pulsa Escuchar o escríbelo arriba. Di cancelar para salir.")
 if asistente.pendiente:
@@ -139,11 +152,13 @@ if asistente.pendiente:
         ejecutar("cancelar")
         st.rerun()
 
-conversacion, correos, aplicaciones, guia = st.tabs(["Conversación", "Correos", "Aplicaciones y archivos", "Guía y exposición"])
+conversacion, correos, aplicaciones, plantillas, guia = st.tabs(
+    ["Conversación", "Correos", "Aplicaciones y archivos", "Plantillas", "Guía y exposición"]
+)
 
 with conversacion:
     if not st.session_state.historial:
-        st.info("Empieza con «abre Sublime Text» o «crea el archivo template punto cpp con plantilla».")
+        st.info("Empieza con «abre Sublime Text» o «crea el archivo demo punto cpp».")
     for mensaje in reversed(st.session_state.historial):
         with st.container(border=True):
             st.caption("Tú")
@@ -197,9 +212,29 @@ with aplicaciones:
                 st.error(str(error))
     st.subheader("Archivos creados")
     st.code(str(CARPETA_ARCHIVOS), language=None)
-    st.caption("Extensiones: .cpp, .java, .py, .txt y .md. Añade «con plantilla» para incluir código inicial.")
+    st.caption("Puedes crear archivos .cpp, .java, .py, .txt y .md. Guarda tu código inicial en la pestaña Plantillas.")
     if CARPETA_ARCHIVOS.exists():
         st.dataframe([{"Archivo": p.name} for p in sorted(CARPETA_ARCHIVOS.iterdir()) if p.is_file()], hide_index=True)
+
+with plantillas:
+    extension = st.selectbox("Extensión de la plantilla", EXTENSIONES_PLANTILLA)
+    st.caption("Si guardas una plantilla, el asistente te ofrecerá usarla al crear un archivo de esta extensión.")
+    try:
+        guardada = leer_plantilla(extension)
+        with st.form(f"plantilla_{extension}"):
+            codigo = st.text_area(
+                "Código de la plantilla", value=guardada, key=f"codigo_{extension}", height=240,
+                placeholder="Pega aquí tu código.",
+                help="Para quitar la plantilla de esta extensión, borra el contenido y guarda.",
+            )
+            if st.form_submit_button("Guardar plantilla"):
+                guardar_plantilla(extension, codigo)
+                if codigo.strip():
+                    st.success(f"Plantilla guardada para {extension}.")
+                else:
+                    st.success(f"Plantilla eliminada para {extension}.")
+    except (OSError, ValueError) as error:
+        st.error(f"No pude acceder a la plantilla de {extension}. {error}")
 
 with guia:
     st.subheader("Órdenes de ejemplo")
@@ -211,7 +246,7 @@ Confirmar envío
 Cancelar
 Abre Sublime Text
 Abre la calculadora
-Crea el archivo template punto cpp con plantilla
+Crea el archivo demo punto cpp
 Crea el archivo MiClase.java con plantilla
 Crea el archivo notas punto txt""", language=None)
     st.subheader("Cómo funciona")

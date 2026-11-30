@@ -1,4 +1,5 @@
 import base64
+from contextlib import ExitStack
 from email import policy
 from email.message import EmailMessage
 from email.parser import BytesParser
@@ -9,7 +10,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from aplicaciones import abrir_aplicacion
-from archivos import crear_archivo
+from archivos import crear_archivo, guardar_plantilla
 from asistente import Asistente
 from comandos import interpretar
 from correo import decodificar_mensaje, preparar_respuesta
@@ -65,7 +66,7 @@ class ComandosTest(unittest.TestCase):
 
 class ArchivosTest(unittest.TestCase):
     def test_archivo_java_y_nombre_de_clase(self):
-        with tempfile.TemporaryDirectory() as carpeta:
+        with tempfile.TemporaryDirectory() as carpeta, patch("archivos.CARPETA_PLANTILLAS", Path(carpeta) / "plantillas"):
             ruta = crear_archivo("Ejemplo.java", True, carpeta)
             self.assertIn("public class Ejemplo", ruta.read_text(encoding="utf-8"))
 
@@ -90,6 +91,75 @@ class ArchivosTest(unittest.TestCase):
                 abrir_aplicacion("mi editor", {"mi editor": str(exe)}, Path(carpeta) / "archivo.cpp")
                 self.assertFalse(abrir.call_args.kwargs["shell"])
                 self.assertEqual(len(abrir.call_args.args[0]), 2)
+
+
+class PlantillasTest(unittest.TestCase):
+    def setUp(self):
+        recursos = ExitStack()
+        self.addCleanup(recursos.close)
+        raiz = Path(recursos.enter_context(tempfile.TemporaryDirectory())).resolve()
+        self.archivos = raiz / "archivos"
+        recursos.enter_context(patch("archivos.CARPETA_ARCHIVOS", self.archivos))
+        recursos.enter_context(patch("archivos.CARPETA_PLANTILLAS", raiz / "plantillas"))
+        self.abrir = recursos.enter_context(patch("asistente.abrir_aplicacion"))
+        self.asistente = Asistente(catalogo={})
+
+    def test_aceptar_copia_el_codigo_ofrecido_y_abre_una_vez(self):
+        codigo = "\t// Revisión de C++\r\nint main() { return 0; }\r\n\n"
+        guardar_plantilla(".cpp", codigo)
+        self.asistente.clasificador = Mock(tipo="lstm")
+        self.asistente.clasificador.predecir.return_value = ("crear_archivo", 0.99)
+        pregunta = self.asistente.procesar("crea el archivo Demo.CPP")
+        self.assertIn("¿", pregunta)
+        ruta = self.archivos / "Demo.CPP"
+        self.assertFalse(ruta.exists())
+        self.asistente.procesar("abre la calculadora")
+        self.abrir.assert_not_called()
+        guardar_plantilla(".cpp", "// Otra versión")
+        self.asistente.procesar("Sí, por favor")
+        self.assertEqual(ruta.read_bytes(), codigo.encode("utf-8"))
+        self.asistente.clasificador.predecir.assert_called_once()
+        self.asistente.procesar("sí")
+        self.abrir.assert_called_once_with(self.asistente.editor, {}, archivo=ruta)
+
+    def test_rechazar_y_cancelar(self):
+        guardar_plantilla(".java", "class Demo {}")
+        self.asistente.procesar("crea el archivo Uno.java")
+        self.asistente.procesar("cancelar")
+        self.assertFalse((self.archivos / "Uno.java").exists())
+        self.abrir.assert_not_called()
+        self.asistente.procesar("crea el archivo Dos.java")
+        self.asistente.procesar("no")
+        self.assertEqual((self.archivos / "Dos.java").read_bytes(), b"")
+        self.abrir.assert_called_once()
+        self.assertIsNone(self.asistente.archivo_pendiente)
+
+    def test_solo_pregunta_por_una_plantilla_guardada_de_la_extension(self):
+        guardar_plantilla(".py", "print('hola')")
+        for nombre in ("Demo.cpp", "Otra.java", "notas.txt", "guia.md"):
+            with self.subTest(nombre=nombre):
+                self.asistente.procesar(f"crea el archivo {nombre}")
+                self.assertIsNone(self.asistente.archivo_pendiente)
+                self.assertEqual((self.archivos / nombre).read_bytes(), b"")
+        self.asistente.procesar("crea el archivo tarea.py con mi plantilla")
+        self.assertEqual((self.archivos / "tarea.py").read_text(encoding="utf-8"), "print('hola')")
+        self.asistente.procesar("crea el archivo vacio.py sin plantilla")
+        self.assertEqual((self.archivos / "vacio.py").read_bytes(), b"")
+        guardar_plantilla(".py", " \t\n")
+        self.asistente.procesar("crea el archivo nuevo.py")
+        self.assertEqual((self.archivos / "nuevo.py").read_bytes(), b"")
+
+    def test_nombre_ocupado_antes_o_despues_de_la_pregunta(self):
+        guardar_plantilla(".cpp", "// inicio")
+        self.asistente.procesar("crea el archivo demo.cpp")
+        ruta = crear_archivo("demo.cpp", contenido="contenido existente")
+        with self.assertRaisesRegex(ValueError, "ya existe"):
+            self.asistente.procesar("sí")
+        with self.assertRaisesRegex(ValueError, "ya existe"):
+            self.asistente.procesar("crea el archivo demo.cpp")
+        self.assertIsNone(self.asistente.archivo_pendiente)
+        self.assertEqual(ruta.read_text(encoding="utf-8"), "contenido existente")
+        self.abrir.assert_not_called()
 
 
 class CorreoTest(unittest.TestCase):

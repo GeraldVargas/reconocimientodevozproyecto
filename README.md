@@ -28,11 +28,11 @@ La descarga de Vosk se hace una vez. Voz, aplicaciones y archivos funcionan loca
 | Responde al primero diciendo mañana enviaré el documento | Prepara la respuesta, sin enviarla todavía. |
 | Responde al correo seleccionado | Espera una segunda grabación con el texto de la respuesta. |
 | Confirmar envío | Envía la respuesta mostrada una sola vez. |
-| Cancelar | Descarta el borrador o termina el dictado. |
+| Cancelar | Descarta el borrador, termina el dictado o cancela la creación del archivo pendiente. |
 | Abre Sublime Text | Inicia el editor instalado. |
 | Abre la calculadora | Inicia la aplicación detectada. |
-| Crea el archivo template punto cpp | Crea un archivo vacío y lo abre en el editor elegido. |
-| Crea el archivo MiClase.java con plantilla | Crea una clase Java inicial con el nombre del archivo. |
+| Crea el archivo demo punto cpp | Ofrece la plantilla que guardaste para C++. Si todavía no guardaste una, crea el archivo vacío. |
+| Crea el archivo MiClase.java con plantilla | Usa tu plantilla de Java o, si todavía no guardaste una, el ejemplo incluido. |
 | Ayuda | Lee ejemplos de órdenes. |
 
 Pulsa **Escuchar una orden**, espera el aviso **Habla ahora** y habla durante los segundos configurados. Puedes usar el campo escrito cuando el dictado no reconozca un nombre. La primera carga de Vosk tarda más que las siguientes.
@@ -59,7 +59,11 @@ Se abren las aplicaciones detectadas o registradas. Los nombres desconocidos no 
 
 Elige el editor en esa misma pestaña. Al decir «abre Sublime Text», también se selecciona para los archivos siguientes. El archivo se crea directamente con Python y se abre en el editor: no se simulan clics ni pulsaciones del teclado. [Sublime admite recibir rutas de archivos por línea de comandos](https://www.sublimetext.com/docs/command_line.html).
 
-Los archivos se guardan en `archivos_creados/`. Se admiten `.cpp`, `.java`, `.py`, `.txt` y `.md`, sin rutas, espacios ni nombres reservados de Windows. No se sobrescriben archivos existentes. Para Java, el nombre de la clase coincide con el del archivo. «Con plantilla» inserta un programa de ejemplo; no genera soluciones nuevas ni compila el código.
+Los archivos se guardan en `archivos_creados/`. Se admiten `.cpp`, `.java`, `.py`, `.txt` y `.md`, sin rutas, espacios ni nombres reservados de Windows. No se sobrescriben archivos existentes.
+
+En la pestaña **Plantillas**, elige `.cpp`, `.java` o `.py`, pega tu código y pulsa **Guardar plantilla**. Cada extensión conserva su plantilla al cerrar el asistente. Para quitarla, borra su contenido y vuelve a guardar.
+
+Al pedir «crea el archivo demo punto cpp», el asistente pregunta si quieres usar tu plantilla de C++ solo si guardaste una. Contesta «sí» para copiar tu código tal como lo guardaste, «no» para crear el archivo vacío o «cancelar» para descartar la creación. También puedes pulsar los botones en pantalla. El archivo se abre en el editor después de elegir. Puedes indicar tu elección desde el principio con «sin plantilla» o «con plantilla». Si pides expresamente «con plantilla» y todavía no guardaste una para ese lenguaje, se usa el ejemplo incluido.
 
 `subprocess`, `os`, `pathlib`, `re` y los demás módulos auxiliares utilizados vienen con Python. No se añade una biblioteca externa de automatización. `subprocess` y `os` amplían los módulos de la biblioteca estándar nombrados en la exposición, como se aclaró al definir el alcance.
 

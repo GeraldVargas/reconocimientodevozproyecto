@@ -57,10 +57,19 @@ def interpretar(texto):
         return {"intencion": "abrir_aplicacion", "nombre": nombre}
 
     if re.match(r"^(crea|crear|creame|genera|generar)\b", limpio):
+        opcion = re.search(r"\s+(?:(con|sin) (?:mi |la |el )?(?:plantilla|template)|vac[ií]o)\s*$", original, re.I)
+        plantilla = None
+        texto_modelo = texto
+        if opcion:
+            plantilla = (opcion.group(1) or "").lower() == "con"
+            original = original[:opcion.start()]
+            # Usa las formas de la orden que ya conocen los modelos entrenados.
+            texto_modelo = original + (" con plantilla" if plantilla else "")
         nombre = re.sub(r"^\S+\s*(?:(?:un|el)\s+)?(?:archivo\s+)?(?:llamado\s+)?", "", original, flags=re.I)
-        plantilla = bool(re.search(r"\s+con plantilla\s*$", nombre, re.I))
-        nombre = re.sub(r"\s+(con plantilla|vacio|vacío)\s*$", "", nombre, flags=re.I)
-        return {"intencion": "crear_archivo", "nombre": nombre_archivo(nombre), "plantilla": plantilla}
+        return {
+            "intencion": "crear_archivo", "nombre": nombre_archivo(nombre),
+            "plantilla": plantilla, "texto_modelo": texto_modelo,
+        }
 
     if re.match(r"^(responde|responder|contesta|contestar)\b", limpio):
         partes = re.split(r"\s+(?:diciendo|con el mensaje|que)\s+|:\s*", original, maxsplit=1, flags=re.I)

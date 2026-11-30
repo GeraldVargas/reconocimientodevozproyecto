@@ -1,12 +1,12 @@
 from aplicaciones import abrir_aplicacion, descubrir_aplicaciones
-from archivos import crear_archivo
+from archivos import EXTENSIONES_PLANTILLA, crear_archivo, leer_plantilla, ruta_archivo_nuevo
 from comandos import interpretar, normalizar
 from correo import Gmail, preparar_respuesta
 
 AYUDA = (
     "Puedes decir: muéstrame mis últimos cinco correos; lee el primero; "
     "responde al primero diciendo mañana enviaré el documento; abre Sublime Text; "
-    "crea el archivo template punto cpp con plantilla. "
+    "crea el archivo demo punto cpp. Si tienes una plantilla guardada, puedes elegir si usarla. "
     "Para enviar una respuesta di confirmar envío. Para descartarla di cancelar."
 )
 
@@ -20,6 +20,7 @@ class Asistente:
         self.seleccionado = None
         self.pendiente = None
         self.esperando_dictado = False
+        self.archivo_pendiente = None
         self.clasificador = None
         self.ultimo_analisis = {}
 
@@ -43,11 +44,48 @@ class Asistente:
             "Revisa el borrador y di confirmar envío o cancelar."
         )
 
+    def abrir_archivo_creado(self, ruta):
+        try:
+            abrir_aplicacion(self.editor, self.catalogo, archivo=ruta)
+        except (OSError, ValueError) as error:
+            return f"Archivo creado en {ruta}. No pude abrir el editor: {error}"
+        return f"Archivo creado en {ruta} y enviado a {self.editor}."
+
+    def iniciar_archivo(self, orden):
+        nombre = orden["nombre"]
+        if orden["plantilla"] is None:
+            ruta = ruta_archivo_nuevo(nombre)
+            extension = ruta.suffix.lower()
+            contenido = leer_plantilla(extension) if extension in EXTENSIONES_PLANTILLA else ""
+            if contenido:
+                self.archivo_pendiente = {"nombre": nombre, "contenido": contenido}
+                return f"¿Quieres usar tu plantilla de {extension} en {nombre}? Di sí, no o cancelar."
+        ruta = crear_archivo(nombre, bool(orden["plantilla"]))
+        return self.abrir_archivo_creado(ruta)
+
+    def responder_plantilla(self, respuesta):
+        nombre = self.archivo_pendiente["nombre"]
+        respuesta = respuesta.replace(",", "")
+        if respuesta in {"cancelar", "cancela", "cancelar creacion"}:
+            self.archivo_pendiente = None
+            return f"Cancelé la creación de {nombre}."
+        if respuesta in {"si", "si por favor", "con plantilla", "usa la plantilla"}:
+            contenido = self.archivo_pendiente["contenido"]
+        elif respuesta in {"no", "no gracias", "sin plantilla", "vacio"}:
+            contenido = ""
+        else:
+            return f"Di sí para usar tu plantilla en {nombre}, no para crearlo vacío o cancelar para salir."
+        self.archivo_pendiente = None
+        ruta = crear_archivo(nombre, contenido=contenido)
+        return self.abrir_archivo_creado(ruta)
+
     def procesar(self, texto):
         limpio = normalizar(texto)
         self.ultimo_analisis = {}
         if not limpio:
             return "No escuché una orden. Intenta de nuevo o escríbela."
+        if self.archivo_pendiente:
+            return self.responder_plantilla(limpio)
         if limpio in {"cancelar", "cancela", "cancelar envio", "cancelar respuesta"}:
             self.pendiente = None
             self.esperando_dictado = False
@@ -76,7 +114,7 @@ class Asistente:
         if intencion == "ayuda":
             return AYUDA
         if self.clasificador is not None:
-            prediccion, confianza = self.clasificador.predecir(texto)
+            prediccion, confianza = self.clasificador.predecir(orden.get("texto_modelo", texto))
             self.ultimo_analisis = {"modelo": self.clasificador.tipo, "intencion": prediccion, "confianza": round(confianza, 3)}
             if confianza < 0.60 or prediccion != intencion:
                 return "No identifiqué la orden con suficiente seguridad. Repite usando un ejemplo de la guía."
@@ -107,10 +145,5 @@ class Asistente:
                 self.editor = orden["nombre"]
             return f"Solicité abrir {orden['nombre']}."
         if intencion == "crear_archivo":
-            ruta = crear_archivo(orden["nombre"], orden["plantilla"])
-            try:
-                abrir_aplicacion(self.editor, self.catalogo, archivo=ruta)
-            except (OSError, ValueError) as error:
-                return f"Archivo creado en {ruta}. No pude abrir el editor: {error}"
-            return f"Archivo creado en {ruta} y enviado a {self.editor}."
+            return self.iniciar_archivo(orden)
         return "No reconozco esa orden. " + AYUDA
