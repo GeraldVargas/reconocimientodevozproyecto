@@ -6,7 +6,7 @@ from archivos import EXTENSIONES_PLANTILLA, carpeta_de_archivos, guardar_carpeta
 from asistente import Asistente
 from configuracion import BASE, CARPETA_MODELOS
 
-st.set_page_config(page_title="Asistente de voz", page_icon=":material/mic:", layout="wide")
+st.set_page_config(page_title="Asistente de voz", layout="wide")
 
 
 @st.cache_resource
@@ -38,21 +38,113 @@ def modelo_intenciones(tipo):
     return Clasificador(tipo)
 
 
+ESTILO = """
+<style>
+:root{--p:#6D5BF0;--p2:#8B5CF6;--p3:#4F46E5;--soft:#EFEBFF;--borde:#E3DDFB;--texto:#1B1840;--suave:#5E5A7E;}
+html,body,[class*="css"],.stApp{font-family:"Inter","Segoe UI",system-ui,sans-serif;color:var(--texto);}
+.stApp{background:linear-gradient(135deg,#F6F3FF 0%,#FFFFFF 55%,#F3F0FF 100%);}
+#MainMenu,footer{visibility:hidden;}
+header[data-testid="stHeader"]{background:transparent;}
+.block-container{padding-top:2rem;max-width:1180px;}
+
+/* ---- barra lateral ---- */
+section[data-testid="stSidebar"]{background:linear-gradient(180deg,#F8F6FF,#FFFFFF);border-right:1px solid var(--borde);}
+.marca{display:flex;align-items:center;gap:.7rem;font-weight:800;font-size:1.25rem;margin:.2rem 0 1.4rem;}
+.marca .logo{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--p2),var(--p3));display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.1rem;}
+section[data-testid="stSidebar"] div[role="radiogroup"]{gap:.25rem;}
+section[data-testid="stSidebar"] div[role="radiogroup"] label{padding:.65rem .9rem;border-radius:12px;width:100%;cursor:pointer;transition:background .15s;}
+section[data-testid="stSidebar"] div[role="radiogroup"] label > div:first-child{display:none;}
+section[data-testid="stSidebar"] div[role="radiogroup"] label:hover{background:var(--soft);}
+section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked){background:linear-gradient(90deg,#DDD5FF,#EDE8FF);color:var(--p3);font-weight:700;}
+.gmail-ok{display:flex;align-items:center;gap:.7rem;background:#fff;border:1px solid var(--borde);border-radius:16px;padding:.8rem;margin-top:1.5rem;box-shadow:0 6px 18px rgba(109,91,240,.08);}
+.gmail-ok b{color:#16803C;display:block;font-size:.95rem;}
+.gmail-ok span{font-size:.75rem;color:var(--suave);word-break:break-all;}
+
+/* ---- encabezado ---- */
+.cab{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem;}
+.cab h1{font-size:2.6rem;font-weight:800;margin:0;letter-spacing:-.02em;}
+.cab p{color:var(--suave);margin:.2rem 0 0;font-size:1.05rem;}
+.avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--p2),var(--p3));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;}
+
+/* ---- tarjeta principal del micrófono ---- */
+.st-key-hero{background:linear-gradient(180deg,#FFFFFF,#FBF9FF);border:1.5px solid #D9D0FA;border-radius:26px;padding:1.6rem 1rem 1.2rem;box-shadow:0 14px 40px rgba(109,91,240,.14);}
+.st-key-hero [data-testid="stHorizontalBlock"]{align-items:center;}
+[class*="st-key-mic"]{display:flex;justify-content:center;}
+[class*="st-key-mic"] button{width:124px;height:124px;border-radius:50%;border:none;background:radial-gradient(circle at 30% 25%,#A78BFA,#5B3FE0 70%);box-shadow:0 0 0 14px rgba(139,92,246,.12),0 0 0 28px rgba(139,92,246,.07),0 14px 30px rgba(91,63,224,.45);color:#fff;transition:transform .15s;}
+[class*="st-key-mic"] button:hover{transform:scale(1.05);border:none;color:#fff;}
+[class*="st-key-mic"] button span,[class*="st-key-mic"] button p{font-size:3.4rem;line-height:1;color:#fff;}
+.st-key-mic_stop button{background:radial-gradient(circle at 30% 25%,#FCA5A5,#DC2626 70%);box-shadow:0 0 0 14px rgba(220,38,38,.12),0 0 0 28px rgba(220,38,38,.07),0 14px 30px rgba(220,38,38,.45);animation:latido 1.4s ease-in-out infinite;}
+@keyframes latido{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.ondas{display:flex;align-items:center;justify-content:center;gap:7px;height:80px;}
+.ondas i{display:block;width:6px;border-radius:4px;background:linear-gradient(180deg,#C4B5FD,#8B5CF6);opacity:.75;}
+.ondas.activo i{animation:onda 1s ease-in-out infinite;}
+@keyframes onda{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1.1)}}
+.centro{text-align:center;margin-top:1.2rem;}
+.centro h3{margin:0;font-size:1.5rem;font-weight:800;}
+.centro p{margin:.25rem 0 .6rem;color:var(--suave);}
+.pildora{display:inline-block;background:var(--soft);color:var(--texto);padding:.45rem 1.4rem;border-radius:999px;font-size:1.05rem;}
+
+/* ---- accesos rápidos ---- */
+[class*="st-key-acc_"] button{height:96px;justify-content:flex-start;text-align:left;gap:.8rem;padding:0 1.2rem;background:#fff;border:1px solid var(--borde);border-radius:18px;box-shadow:0 8px 22px rgba(109,91,240,.08);color:var(--texto);}
+[class*="st-key-acc_"] button:hover{border-color:var(--p2);box-shadow:0 10px 26px rgba(109,91,240,.18);color:var(--texto);}
+[class*="st-key-acc_"] button p{margin:0;line-height:1.35;font-size:.9rem;color:var(--suave);}
+[class*="st-key-acc_"] button p strong{font-size:1.05rem;color:var(--texto);}
+[class*="st-key-acc_"] button span[data-testid="stIconMaterial"]{font-size:2rem;color:var(--p);}
+
+/* ---- tarjetas de texto y ejemplos ---- */
+.st-key-card_texto,.st-key-card_ejemplos{background:#fff;border:1px solid var(--borde);border-radius:20px;padding:1.2rem 1.3rem;box-shadow:0 8px 22px rgba(109,91,240,.08);}
+.titulo-card{font-weight:700;font-size:1.1rem;margin-bottom:.8rem;color:var(--texto);}
+.titulo-card b{color:var(--p);margin-right:.5rem;}
+.st-key-card_texto [data-testid="stForm"]{border:none;padding:0;}
+.st-key-card_texto input{border-radius:12px;}
+.st-key-card_texto button[kind="primaryFormSubmit"],.st-key-card_texto button[kind="secondaryFormSubmit"]{background:linear-gradient(135deg,var(--p2),var(--p3));color:#fff;border:none;border-radius:12px;height:2.7rem;}
+[class*="st-key-ej_"] button{justify-content:flex-start;background:#F6F3FF;border:none;border-radius:10px;color:var(--texto);padding:.3rem .8rem;min-height:2.3rem;}
+[class*="st-key-ej_"] button:hover{background:#E9E3FF;color:var(--p3);}
+[class*="st-key-ej_"] button span[data-testid="stIconMaterial"]{color:var(--p);}
+
+/* ---- botones, pestañas, contenedores generales ---- */
+.stButton button[kind="primary"]{background:linear-gradient(135deg,var(--p2),var(--p3));border:none;border-radius:12px;}
+.stButton button{border-radius:12px;}
+div[data-testid="stVerticalBlockBorderWrapper"]{border-radius:16px;}
+.subtitulo{font-size:1.4rem;font-weight:700;margin:1.4rem 0 .6rem;}
+</style>
+"""
+st.markdown(ESTILO, unsafe_allow_html=True)
+
+PAGINAS = {
+    "Inicio": ":material/home: Inicio",
+    "Correos": ":material/mail: Correos",
+    "Aplicaciones": ":material/apps: Aplicaciones",
+    "Archivos": ":material/folder: Archivos",
+    "Plantillas": ":material/description: Plantillas",
+    "Guía de uso": ":material/help: Guía de uso",
+    "Configuración": ":material/settings: Configuración",
+}
+SUBTITULOS = {
+    "Inicio": "Controla tu correo, aplicaciones y archivos con tu voz o texto.",
+    "Correos": "Consulta, lee y responde tus correos de Gmail.",
+    "Aplicaciones": "Abre aplicaciones por su nombre y registra las que falten.",
+    "Archivos": "Elige la carpeta donde se crean tus archivos.",
+    "Plantillas": "Guarda tu código inicial para cada tipo de archivo.",
+    "Guía de uso": "Órdenes de ejemplo y cómo funciona el asistente.",
+    "Configuración": "Micrófono, voz, Gmail y modelo de intenciones.",
+}
+
 if "asistente" not in st.session_state:
     st.session_state.asistente = Asistente()
     st.session_state.historial = []
     st.session_state.ultima_orden = ""
+st.session_state.setdefault("pagina", "Inicio")
 
 asistente = st.session_state.asistente
 grabadora = grabadora_de_sesion()
 grabando = grabadora.grabando
 
 st.title("Asistente de voz")
-st.write("Habla o escribe una orden para usar tu correo, abrir aplicaciones y organizar tus archivos.")
+st.caption("Tu correo, tus aplicaciones y tus archivos. Habla o escribe una instrucción.")
 
 with st.sidebar:
     st.header("Configuración")
-    st.subheader("Audio")
     sonido = st.toggle("Responder en voz alta", value=True)
     dispositivos = [{"indice": None, "nombre": "Micrófono predeterminado"}]
     if st.button("Buscar micrófonos", disabled=grabando):
@@ -120,22 +212,20 @@ def ejecutar(texto):
     return respuesta
 
 
-with st.container(border=True):
-    col_voz, col_texto = st.columns([2, 5], gap="medium")
-    with col_voz:
-        st.markdown("**Micrófono**")
-        if grabando:
-            st.button("Apagar micrófono y procesar", type="primary", width="stretch",
-                      icon=":material/stop:", on_click=cambiar_microfono, args=(False,))
-            st.caption("🔴 Grabando. Habla ahora.")
-        else:
-            st.button("Encender micrófono", type="primary", width="stretch",
-                      icon=":material/mic:", on_click=cambiar_microfono, args=(True, elegido["indice"]))
-            st.caption("Enciéndelo para hablar y apágalo al terminar.")
-    with col_texto:
-        with st.form("orden_escrita", clear_on_submit=True, border=False):
-            texto = st.text_input("Escribe una orden o corrige el dictado", placeholder="Crea una carpeta llamada Proyectos")
-            ejecutar_texto = st.form_submit_button("Ejecutar orden", icon=":material/arrow_forward:")
+col_voz, col_texto = st.columns([1, 3])
+with col_voz:
+    if grabando:
+        st.button("Apagar micrófono y procesar", type="primary", width="stretch",
+                  on_click=cambiar_microfono, args=(False,))
+        st.info("Grabando. Habla ahora.")
+    else:
+        st.button("Encender micrófono", type="primary", width="stretch",
+                  on_click=cambiar_microfono, args=(True, elegido["indice"]))
+        st.caption("Enciéndelo para hablar y apágalo al terminar.")
+with col_texto:
+    with st.form("orden_escrita", clear_on_submit=True):
+        texto = st.text_input("Escribe una orden o corrige el dictado", placeholder="Abre Sublime Text")
+        ejecutar_texto = st.form_submit_button("Ejecutar orden")
 
 if ejecutar_texto and texto.strip():
     ejecutar(texto)
@@ -152,35 +242,19 @@ if audio is not None:
     except Exception as error:
         st.error(f"No pude escuchar: {error}")
 
-archivo_pendiente = asistente.archivo_pendiente
-if archivo_pendiente and archivo_pendiente.get("falta_carpeta"):
-    with st.container(border=True):
-        st.subheader("¿Dónde quieres guardar el archivo?")
-        carpetas = archivo_pendiente["carpetas"]
-        nombres_carpetas = list(carpetas)
-        eleccion = st.selectbox("Elige la carpeta de destino", nombres_carpetas, index=None, placeholder="Selecciona una carpeta")
-        if eleccion is not None:
-            st.caption(str(carpetas[eleccion]))
-        guardar, cancelar_archivo = st.columns(2)
-        if guardar.button("Guardar en esta carpeta", type="primary", disabled=eleccion is None):
-            ejecutar(f"opción {nombres_carpetas.index(eleccion) + 1}")
-            st.rerun()
-        if cancelar_archivo.button("Cancelar creación"):
-            ejecutar("cancelar")
-            st.rerun()
-elif archivo_pendiente and archivo_pendiente.get("falta_lenguaje"):
+if asistente.archivo_pendiente and asistente.archivo_pendiente.get("falta_lenguaje"):
     st.subheader("¿De qué lenguaje es el archivo?")
     for columna, lenguaje in zip(st.columns(5), ("C", "C++", "Java", "Python", "Cancelar")):
         if columna.button(lenguaje, key=f"elegir_lenguaje_{lenguaje}"):
             ejecutar(lenguaje)
             st.rerun()
-elif archivo_pendiente and archivo_pendiente["nombre"] is None:
-    st.info(f"¿Qué nombre le damos al archivo {archivo_pendiente['extension']}? Puedes decirlo o escribirlo.")
+elif asistente.archivo_pendiente and asistente.archivo_pendiente["nombre"] is None:
+    st.info(f"¿Qué nombre le damos al archivo {asistente.archivo_pendiente['extension']}? Puedes decirlo o escribirlo.")
     if st.button("Cancelar creación"):
         ejecutar("cancelar")
         st.rerun()
-elif archivo_pendiente:
-    st.subheader(f"¿Usar tu plantilla en {archivo_pendiente['nombre']}?")
+elif asistente.archivo_pendiente:
+    st.subheader(f"¿Usar tu plantilla en {asistente.archivo_pendiente['nombre']}?")
     usar, vacio, cancelar_archivo = st.columns(3)
     if usar.button("Sí, usar plantilla", type="primary"):
         ejecutar("sí")
@@ -189,11 +263,6 @@ elif archivo_pendiente:
         ejecutar("no")
         st.rerun()
     if cancelar_archivo.button("Cancelar creación"):
-        ejecutar("cancelar")
-        st.rerun()
-elif asistente.esperando_nombre_carpeta:
-    st.info("¿Cómo se llamará la carpeta? Puedes decir el nombre o escribirlo.")
-    if st.button("Cancelar carpeta"):
         ejecutar("cancelar")
         st.rerun()
 if asistente.esperando_dictado:
@@ -210,11 +279,8 @@ if asistente.pendiente:
         ejecutar("cancelar")
         st.rerun()
 
-conversacion, correos, aplicaciones, plantillas, guia = st.tabs(
-    ["Conversación", "Correos", "Aplicaciones y archivos", "Plantillas", "Guía y exposición"]
-)
 
-with conversacion:
+def historial():
     if not st.session_state.historial:
         st.info("Prueba con «crea una carpeta llamada Proyectos» o «muéstrame mis últimos cinco correos».")
     for mensaje in reversed(st.session_state.historial):
@@ -230,10 +296,7 @@ with conversacion:
             st.json(asistente.ultimo_analisis)
 
 with correos:
-    st.subheader("Bandeja de entrada")
-    if not asistente.gmail.cuenta:
-        st.info("Pulsa «Conectar Gmail» en Configuración para consultar tus correos.")
-    if st.button("Consultar últimos cinco correos", icon=":material/inbox:", disabled=not asistente.gmail.cuenta):
+    if st.button("Consultar últimos cinco correos"):
         ejecutar("muéstrame mis últimos cinco correos")
         st.rerun()
     if asistente.correos:
@@ -244,102 +307,62 @@ with correos:
             ejecutar(f"lee el correo {numero}")
             st.rerun()
     if asistente.seleccionado:
-        st.text(f"De: {asistente.seleccionado['remitente']}\nAsunto: {asistente.seleccionado['asunto']}")
-        st.text(asistente.seleccionado["cuerpo"])
+        with st.container(border=True):
+            st.text(f"De: {asistente.seleccionado['remitente']}\nAsunto: {asistente.seleccionado['asunto']}")
+            st.text(asistente.seleccionado["cuerpo"])
         if st.button("Dictar respuesta a este correo", disabled=bool(asistente.pendiente)):
             ejecutar("responde al correo seleccionado")
             st.rerun()
     st.caption("Leer aquí no cambia el estado de leído en Gmail. Las respuestas se envían solo después de confirmarlas.")
 
 with aplicaciones:
-    panel_archivos, panel_aplicaciones = st.columns([3, 2], gap="large")
-    with panel_archivos:
-        st.subheader("Carpetas y archivos")
-        st.caption("Di «crea una carpeta llamada Proyectos» o escribe el nombre abajo.")
-        with st.form("crear_carpeta", clear_on_submit=True):
-            nombre_carpeta = st.text_input("Nombre de la carpeta", placeholder="Proyectos")
-            hay_orden_pendiente = bool(
-                asistente.archivo_pendiente or asistente.esperando_nombre_carpeta
-                or asistente.pendiente or asistente.esperando_dictado
-            )
-            crear_carpeta = st.form_submit_button("Crear carpeta", icon=":material/create_new_folder:",
-                                                  disabled=grabando or hay_orden_pendiente)
-            if crear_carpeta:
-                if nombre_carpeta.strip():
-                    st.write(ejecutar(f"crea una carpeta llamada {nombre_carpeta.strip()}"))
-                else:
-                    st.warning("Escribe el nombre de la carpeta.")
-
-        with st.expander("Cambiar la carpeta predeterminada"):
+    st.subheader("Carpeta de archivos")
+    try:
+        destino = carpeta_de_archivos()
+    except (OSError, ValueError) as error:
+        destino = None
+        st.error(f"No pude leer la carpeta guardada. {error}")
+    with st.form("destino_archivos"):
+        ruta_destino = st.text_input(
+            "Carpeta de destino", value=str(destino) if destino else "",
+            help="Pega una ruta o indica una carpeta relativa al proyecto. Se creará si hace falta. "
+                 "Deja el campo vacío para volver a archivos_creados.",
+        )
+        if st.form_submit_button("Guardar carpeta"):
             try:
-                destino = carpeta_de_archivos()
-            except (OSError, ValueError) as error:
-                destino = None
-                st.error(f"No pude leer la carpeta guardada. {error}")
-            with st.form("destino_archivos", border=False):
-                ruta_destino = st.text_input(
-                    "Carpeta de destino", value=str(destino) if destino else "",
-                    help="Pega una ruta o indica una carpeta relativa al proyecto. Se creará si hace falta. "
-                         "Deja el campo vacío para volver a archivos_creados.",
-                )
-                if st.form_submit_button("Guardar carpeta"):
-                    try:
-                        destino = guardar_carpeta_archivos(ruta_destino)
-                        st.success(f"Carpeta predeterminada guardada: {destino}")
-                    except (OSError, ValueError, RuntimeError) as error:
-                        st.error(f"No pude guardar la carpeta. {error}")
-
-        try:
-            carpetas_guardadas = asistente.carpetas_disponibles()
-            if carpetas_guardadas:
-                st.markdown("**Carpetas creadas**")
-                st.dataframe(
-                    [{"Nombre": nombre, "Ruta": str(ruta)} for nombre, ruta in carpetas_guardadas.items()],
-                    hide_index=True, width="stretch",
-                )
-            elegida = st.selectbox(
-                "Ver archivos de", [None, *carpetas_guardadas],
-                format_func=lambda nombre: "Carpeta predeterminada" if nombre is None else nombre,
-            )
-            carpeta_visible = destino if elegida is None else carpetas_guardadas[elegida]
-            archivos_visibles = []
-            if carpeta_visible and carpeta_visible.is_dir():
-                archivos_visibles = [{"Archivo": ruta.name} for ruta in sorted(carpeta_visible.iterdir()) if ruta.is_file()]
-            if carpeta_visible:
-                st.caption(str(carpeta_visible))
-            if archivos_visibles:
-                st.dataframe(archivos_visibles, hide_index=True, width="stretch")
-            else:
-                st.caption("Todavía no hay archivos en esta carpeta.")
-        except (OSError, ValueError) as error:
-            st.warning(f"No pude mostrar las carpetas y los archivos. {error}")
-
-    with panel_aplicaciones:
-        st.subheader("Aplicaciones")
-        if st.button("Actualizar aplicaciones"):
-            asistente.catalogo = descubrir_aplicaciones()
-            st.rerun()
-        opciones = list(asistente.catalogo)
-        if opciones:
-            editor = st.selectbox("Editor donde se abrirán los archivos", opciones,
-                                  index=opciones.index(asistente.editor) if asistente.editor in opciones else 0)
-            asistente.editor = editor
-            st.dataframe([{"Di «abre…»": n, "Ruta": r} for n, r in asistente.catalogo.items()],
-                         hide_index=True, width="stretch", height=240)
-        with st.expander("Añadir una aplicación"):
-            with st.form("registrar_aplicacion", clear_on_submit=True, border=False):
-                nombre_app = st.text_input("Nombre para decirlo por voz", placeholder="Mi editor")
-                ruta_app = st.text_input("Ruta del ejecutable o acceso directo", placeholder="C:\\Program Files\\Mi editor\\editor.exe")
-                if st.form_submit_button("Registrar aplicación"):
-                    try:
-                        registrar_aplicacion(nombre_app, ruta_app)
-                        asistente.catalogo = descubrir_aplicaciones()
-                        st.rerun()
-                    except (ValueError, OSError) as error:
-                        st.error(str(error))
+                destino = guardar_carpeta_archivos(ruta_destino)
+                st.success(f"Los próximos archivos se guardarán en {destino}.")
+            except (OSError, ValueError, RuntimeError) as error:
+                st.error(f"No pude guardar la carpeta. {error}")
+    st.subheader("Aplicaciones disponibles")
+    st.caption("Puedes abrir las aplicaciones detectadas por su nombre. Registra cualquier aplicación que falte.")
+    if st.button("Actualizar aplicaciones"):
+        asistente.catalogo = descubrir_aplicaciones()
+        st.rerun()
+    opciones = list(asistente.catalogo)
+    if opciones:
+        editor = st.selectbox("Editor donde se abrirán los archivos", opciones, index=opciones.index(asistente.editor) if asistente.editor in opciones else 0)
+        asistente.editor = editor
+        st.dataframe([{"Di «abre…»": n, "Ruta": r} for n, r in asistente.catalogo.items()], hide_index=True, width="stretch", height=240)
+    with st.form("registrar_aplicacion", clear_on_submit=True):
+        nombre_app = st.text_input("Nombre para decirlo por voz", placeholder="mi editor")
+        ruta_app = st.text_input("Ruta del ejecutable o acceso directo", placeholder="C:\\Program Files\\Mi editor\\editor.exe")
+        if st.form_submit_button("Registrar aplicación"):
+            try:
+                registrar_aplicacion(nombre_app, ruta_app)
+                asistente.catalogo = descubrir_aplicaciones()
+                st.rerun()
+            except (ValueError, OSError) as error:
+                st.error(str(error))
+    st.subheader("Archivos en la carpeta de destino")
+    st.caption("Puedes crear archivos .c, .cpp, .java, .py, .txt y .md. Guarda tu código inicial en la pestaña Plantillas.")
+    try:
+        if destino and destino.is_dir():
+            st.dataframe([{"Archivo": p.name} for p in sorted(destino.iterdir()) if p.is_file()], hide_index=True)
+    except OSError as error:
+        st.warning(f"No pude mostrar los archivos de {destino}. {error}")
 
 with plantillas:
-    st.subheader("Plantillas de código")
     extension = st.selectbox("Extensión de la plantilla", EXTENSIONES_PLANTILLA)
     st.caption("Si guardas una plantilla, el asistente te ofrecerá usarla al crear un archivo de esta extensión.")
     try:
@@ -359,7 +382,10 @@ with plantillas:
     except (OSError, ValueError) as error:
         st.error(f"No pude acceder a la plantilla de {extension}. {error}")
 
-with guia:
+# =====================================================================
+# GUÍA DE USO
+# =====================================================================
+elif pagina == "Guía de uso":
     st.subheader("Órdenes de ejemplo")
     st.code("""Muéstrame mis últimos cinco correos
 Muéstrame mis correos no leídos
@@ -390,3 +416,44 @@ Crea el archivo notas punto txt""", language=None)
                 st.caption("Filas: intención real. Columnas: intención predicha.")
                 st.dataframe([{"Real": etiqueta, **dict(zip(resultado["intenciones"], fila))} for etiqueta, fila in zip(resultado["intenciones"], resultado["matriz_confusion"])], hide_index=True)
     st.caption(f"Instalación y pasos para conectar Gmail: {BASE / 'README.md'}")
+
+# =====================================================================
+# CONFIGURACIÓN
+# =====================================================================
+elif pagina == "Configuración":
+    st.toggle("Responder en voz alta", value=sonido, key="w_sonido", on_change=guardar_ajuste, args=("sonido",))
+
+    st.markdown('<div class="subtitulo">Micrófono</div>', unsafe_allow_html=True)
+    if st.button("Buscar micrófonos", disabled=grabando, icon=":material/search:"):
+        try:
+            from audio import listar_microfonos
+            st.session_state.microfonos = listar_microfonos()
+            st.rerun()
+        except Exception as error:
+            st.error(f"No pude consultar los micrófonos: {error}")
+    st.selectbox("Micrófono", dispositivos, index=dispositivos.index(elegido), format_func=lambda d: d["nombre"],
+                 disabled=grabando, key="w_micro", on_change=guardar_ajuste, args=("micro",))
+
+    st.markdown('<div class="subtitulo">Gmail</div>', unsafe_allow_html=True)
+    if asistente.gmail.cuenta:
+        st.success(f"Conectado: {asistente.gmail.cuenta}")
+        if st.button("Desconectar sesión"):
+            from correo import Gmail
+            asistente.gmail = Gmail()
+            asistente.correos = []
+            asistente.seleccionado = None
+            asistente.pendiente = None
+            asistente.esperando_dictado = False
+            st.session_state.historial = []
+            st.rerun()
+    else:
+        st.caption("Autoriza tu cuenta de Google para consultar y responder correos.")
+        conectar_gmail("cfg_conectar")
+    st.caption("El botón desconecta esta sesión; el permiso de Google se conserva en este equipo.")
+
+    st.markdown('<div class="subtitulo">Modelo de intenciones</div>', unsafe_allow_html=True)
+    st.selectbox("Interpretar órdenes con", opciones_modelo, index=opciones_modelo.index(modo),
+                 key="w_modo", on_change=guardar_ajuste, args=("modo",))
+    if aviso_modelo:
+        st.warning(aviso_modelo)
+    st.caption("RNN y LSTM clasifican la intención. Los comandos directos permiten probar sin entrenamiento.")
