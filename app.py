@@ -80,9 +80,8 @@ section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked)
 .ondas i{display:block;width:6px;border-radius:4px;background:linear-gradient(180deg,#C4B5FD,#8B5CF6);opacity:.75;}
 .ondas.activo i{animation:onda 1s ease-in-out infinite;}
 @keyframes onda{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1.1)}}
-.centro{text-align:center;margin-top:1.2rem;}
-.centro h3{margin:0;font-size:1.5rem;font-weight:800;}
-.centro p{margin:.25rem 0 .6rem;color:var(--suave);}
+.estado-microfono{text-align:center;margin:1rem 0 0;color:var(--texto);font-size:1.2rem;font-weight:700;}
+.estado-microfono.grabando{color:#A61B29;}
 
 /* ---- tarjetas de texto y ejemplos ---- */
 .st-key-card_texto,.st-key-card_ejemplos,.st-key-card_conversacion{background:#fff;border:1px solid var(--borde);border-radius:20px;padding:1.2rem 1.3rem;box-shadow:0 8px 22px rgba(109,91,240,.08);}
@@ -110,7 +109,6 @@ PAGINAS = {
     "Configuración": ":material/settings: Configuración",
 }
 SUBTITULOS = {
-    "Inicio": "Controla tu correo, aplicaciones y archivos con tu voz o texto.",
     "Correos": "Consulta, lee y responde tus correos de Gmail.",
     "Aplicaciones": "Abre aplicaciones por su nombre y registra las que falten.",
     "Archivos": "Crea carpetas y elige dónde guardar tus archivos.",
@@ -229,8 +227,9 @@ with st.sidebar:
 pagina = st.session_state.pagina
 titulo = "Asistente de voz" if pagina == "Inicio" else pagina
 clase_cabecera = "cab inicio" if pagina == "Inicio" else "cab"
+subtitulo = f"<p>{SUBTITULOS[pagina]}</p>" if pagina != "Inicio" else ""
 st.markdown(
-    f'<div class="{clase_cabecera}"><h1>{titulo}</h1><p>{SUBTITULOS[pagina]}</p></div>',
+    f'<div class="{clase_cabecera}"><h1>{titulo}</h1>{subtitulo}</div>',
     unsafe_allow_html=True,
 )
 
@@ -349,10 +348,9 @@ if pagina == "Inicio":
                 st.button(":material/mic:", key="mic", on_click=cambiar_microfono,
                           args=(True, elegido["indice"]), help="Encender micrófono")
         der.markdown(ondas(grabando), unsafe_allow_html=True)
-        if grabando:
-            st.markdown('<div class="centro"><h3>Grabando… habla ahora</h3>'
-                        '<p>Haz clic de nuevo para apagar el micrófono y procesar tu orden.</p></div>',
-                        unsafe_allow_html=True)
+        estado = "Grabando… habla ahora" if grabando else "Toca para hablar"
+        clase_estado = "estado-microfono grabando" if grabando else "estado-microfono"
+        st.markdown(f'<p class="{clase_estado}" role="status">{estado}</p>', unsafe_allow_html=True)
 
     st.write("")
     col_ordenes, col_conversacion = st.columns([1, 1.2], gap="medium")
@@ -518,12 +516,14 @@ elif pagina == "Guía de uso":
     st.markdown(EJEMPLOS)
     st.subheader("Conectar Gmail")
     st.markdown("""
-1. Abre Google Cloud, crea o selecciona un proyecto y habilita **Gmail API**. [Abrir Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com)
-2. En **Google Auth Platform**, configura la pantalla de consentimiento. Para una cuenta personal, elige **Externo** y agrega tu cuenta en **Público → Usuarios de prueba**. En **Acceso a los datos**, agrega los permisos de Gmail `gmail.readonly` y `gmail.send`. [Configurar el consentimiento](https://developers.google.com/workspace/guides/configure-oauth-consent?hl=es-419)
-3. En **Clientes**, crea un cliente de tipo **Aplicación de escritorio**. Descarga el JSON y guárdalo como `.credentials/credentials.json` dentro de la carpeta del proyecto. [Guía de Gmail para Python](https://developers.google.com/workspace/gmail/api/quickstart/python?hl=es-419)
-4. Pulsa **Conectar Gmail** en el menú lateral. Inicia sesión en Google y autoriza el acceso.
+1. **Proyecto de Google Cloud.** Si tu equipo ya tiene un proyecto, selecciónalo en la barra superior. Si necesitas uno nuevo, pulsa **Crear proyecto**, ponle un nombre y pulsa **Crear**. Selecciona ese mismo proyecto en los pasos siguientes. [Administrar proyectos](https://console.cloud.google.com/cloud-resource-manager)
+2. **Gmail API.** Abre la ficha de Gmail API y pulsa **Habilitar**. Si ves **Administrar**, ya está habilitada. [Abrir Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com)
+3. **Consentimiento.** En **Google Auth Platform**, pulsa **Comenzar** si es la primera vez. Escribe el nombre del asistente y el correo de soporte, y pulsa **Siguiente**. Para Gmail personal, elige **Externo**, indica un correo de contacto y completa el asistente con **Crear**. En **Público**, deja la app **En pruebas** y pulsa **Usuarios de prueba → Agregar usuarios**. Escribe tu Gmail y pulsa **Guardar**. [Abrir Información de la marca](https://console.cloud.google.com/auth/branding) · [Guía de consentimiento](https://developers.google.com/workspace/guides/configure-oauth-consent?hl=es-419)
+4. **Permisos.** En **Acceso a los datos → Agregar o quitar permisos**, selecciona `https://www.googleapis.com/auth/gmail.readonly` para leer y `https://www.googleapis.com/auth/gmail.send` para enviar. Guarda los cambios. [Abrir Acceso a los datos](https://console.cloud.google.com/auth/scopes)
+5. **Credenciales.** En **Clientes → Crear cliente**, selecciona **Aplicación de escritorio**, asigna un nombre y pulsa **Crear**. Descarga el JSON y renómbralo a `credentials.json`. Ponlo dentro de la carpeta `.credentials`, al lado de `app.py` en la estructura del proyecto. [Abrir Clientes](https://console.cloud.google.com/auth/clients)
+6. **Conectar y probar.** Pulsa **Conectar Gmail** en el menú lateral del asistente. Selecciona la cuenta que agregaste como usuaria de prueba y concede el acceso en el navegador. Cuando veas **Gmail conectado**, entra en **Correos → Consultar últimos cinco correos**.
 
-El asistente guarda la autorización en `.credentials/token.json`. En las siguientes sesiones, pulsa **Conectar Gmail** para reutilizarla mientras siga vigente.
+El asistente guarda la autorización en `.credentials/token.json`. Cuando abras una nueva sesión, pulsa **Conectar Gmail** para reutilizarla mientras siga vigente. Si ves `access_denied`, comprueba que elegiste la misma cuenta que agregaste en **Usuarios de prueba**.
 """)
     st.subheader("Cómo funciona")
     st.write("SoundDevice captura el micrófono → NumPy prepara el audio → Vosk lo transcribe → RNN/LSTM clasifica la intención → Python realiza la acción → una voz del sistema lee la respuesta.")
