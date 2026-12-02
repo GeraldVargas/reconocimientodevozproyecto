@@ -11,6 +11,7 @@ class ComandosCarpetasTest(unittest.TestCase):
             "Puedes crear una carpeta": "",
             "Crea una carpeta.": "",
             "Cree una carpeta nueva llamada Pruebas": "Pruebas",
+            "creará una carpeta llamada proyectos": "proyectos",
             "Haz otra carpeta con el nombre de Ejemplos": "Ejemplos",
         }
         for frase, nombre in casos.items():
@@ -56,3 +57,44 @@ class ComandosCarpetasTest(unittest.TestCase):
         self.assertEqual(nombre_carpeta("Dentro de la carpeta Prácticas"), "Prácticas")
         self.assertEqual(nombre_carpeta("Guárdalo en la carpeta Proyectos"), "Proyectos")
         self.assertEqual(nombre_carpeta('llamada "Proyecto final"'), "Proyecto final")
+
+    def test_conserva_nombre_y_destino_si_vosk_distorsiona_el_lenguaje(self):
+        orden = interpretar("crea un archivo de se llamado prácticas en la carpeta proyectos")
+        self.assertEqual((orden["nombre"], orden["carpeta"]), ("prácticas.c", "proyectos"))
+        orden = interpretar("crea un archivo de patton llamado práctico en la carpeta proyectos")
+        self.assertEqual((orden["nombre"], orden["carpeta"]), ("práctico.py", "proyectos"))
+        orden = interpretar("dentro de la carpeta proyecto crear un archivo país llamado práctica")
+        self.assertTrue(orden["falta_lenguaje"])
+        self.assertEqual((orden["nombre"], orden["carpeta"]), ("práctica", "proyecto"))
+        orden = interpretar("crea un archivo llamado práctica en la carpeta de proyectos")
+        self.assertTrue(orden["falta_lenguaje"])
+        self.assertEqual((orden["nombre"], orden["carpeta"]), ("práctica", "proyectos"))
+        self.assertEqual(nombre_carpeta("en la carpeta de proyectos"), "proyectos")
+
+    def test_crea_carpeta_y_archivo_sin_incluir_la_orden_en_el_nombre(self):
+        orden = interpretar(
+            "crear una carpeta llamada proyectos y adentro crea un archivo de pacto llamado práctica "
+            "en la carpeta de proyectos"
+        )
+        self.assertEqual((orden["intencion"], orden["nombre"]), ("crear_carpeta", "proyectos"))
+        self.assertTrue(orden["archivo"]["falta_lenguaje"])
+        self.assertEqual(orden["archivo"]["nombre"], "práctica")
+        self.assertEqual(orden["archivo"]["carpeta"], "proyectos")
+        literal = interpretar(
+            'Crea una carpeta llamada "Proyectos y adentro" y dentro de ella crea un archivo de Python llamado demo'
+        )
+        self.assertEqual(literal["nombre"], "Proyectos y adentro")
+        self.assertIsNone(literal["archivo"]["carpeta"])
+        sin_nombre = interpretar("Crea una carpeta y adentro crea un archivo de Python llamado demo")
+        self.assertEqual(sin_nombre["nombre"], "")
+        self.assertEqual(sin_nombre["archivo"]["nombre"], "demo.py")
+        sin_verbo = interpretar("Crea una carpeta llamada Proyectos y adentro, un archivo de Python llamado demo")
+        self.assertEqual(sin_verbo["nombre"], "Proyectos")
+        self.assertEqual(sin_verbo["archivo"]["nombre"], "demo.py")
+        incompleta = interpretar("Crea una carpeta llamada Proyectos y adentro palabras entrecortadas")
+        self.assertEqual(incompleta, {"intencion": "crear_carpeta", "nombre": "Proyectos"})
+
+    def test_destinos_contradictorios_requieren_elegir(self):
+        orden = interpretar("Dentro de la carpeta Proyectos, crea un archivo Demo.py en la carpeta Clases.")
+        self.assertEqual(orden["nombre"], "Demo.py")
+        self.assertEqual(orden["carpeta"], "")

@@ -32,7 +32,7 @@ class Asistente:
         self.pendiente = None
         self.esperando_dictado = False
         self.archivo_pendiente = None
-        self.esperando_nombre_carpeta = False
+        self.carpeta_pendiente = None
         self.clasificador = None
         self.ultimo_analisis = {}
 
@@ -73,13 +73,24 @@ class Asistente:
             for ruta in rutas
         }
 
-    def iniciar_carpeta(self, nombre):
+    @property
+    def esperando_nombre_carpeta(self):
+        return self.carpeta_pendiente is not None
+
+    def iniciar_carpeta(self, nombre, archivo=None):
         if not nombre:
-            self.esperando_nombre_carpeta = True
+            self.carpeta_pendiente = {"archivo": archivo}
             return PREGUNTA_NOMBRE_CARPETA
-        ruta = crear_carpeta(nombre)
-        self.esperando_nombre_carpeta = False
-        return f"Carpeta creada en {ruta}."
+        if archivo is None:
+            ruta = crear_carpeta(nombre)
+            self.carpeta_pendiente = None
+            return f"Carpeta creada en {ruta}."
+        pedido = archivo.get("carpeta")
+        if pedido and normalizar(pedido) != normalizar(nombre):
+            return f"La orden menciona dos carpetas. Si quieres usar {nombre}, di «y dentro crea un archivo» sin repetir el destino."
+        ruta = crear_carpeta(nombre, reutilizar=True)
+        self.carpeta_pendiente = None
+        return f"Carpeta lista en {ruta}. {self.iniciar_archivo(archivo, ruta)}"
 
     def resolver_destino(self, orden):
         base = carpeta_de_archivos().resolve()
@@ -150,6 +161,11 @@ class Asistente:
         if respuesta in {"cancelar", "cancela", "cancelar creacion"}:
             self.archivo_pendiente = None
             return "Creación de archivo cancelada."
+        if pendiente.get("falta_carpeta") or pendiente.get("falta_lenguaje") or nombre is None:
+            nueva_orden = interpretar(texto)
+            if nueva_orden["intencion"] in {"crear_archivo", "crear_carpeta"}:
+                self.archivo_pendiente = None
+                return self.procesar_orden(nueva_orden, texto)
         if pendiente.get("falta_carpeta"):
             carpeta = self.buscar_carpeta(texto, pendiente["carpetas"])
             if carpeta is None:
@@ -188,10 +204,14 @@ class Asistente:
         if limpio in {"cancelar", "cancela", "cancelar envio", "cancelar respuesta"}:
             self.pendiente = None
             self.esperando_dictado = False
-            self.esperando_nombre_carpeta = False
+            self.carpeta_pendiente = None
             return "Operación cancelada."
         if self.esperando_nombre_carpeta:
-            return self.iniciar_carpeta(nombre_carpeta(texto))
+            nueva_orden = interpretar(texto)
+            if nueva_orden["intencion"] in {"crear_archivo", "crear_carpeta"}:
+                self.carpeta_pendiente = None
+                return self.procesar_orden(nueva_orden, texto)
+            return self.iniciar_carpeta(nombre_carpeta(texto), self.carpeta_pendiente["archivo"])
         if limpio in {"confirmar envio", "confirmo el envio", "enviar respuesta"}:
             if not self.pendiente:
                 return "No hay una respuesta pendiente de envío."
@@ -219,7 +239,7 @@ class Asistente:
             return AYUDA
         if intencion == "crear_carpeta":
             self.ultimo_analisis = {"modelo": "Comandos directos", "intencion": intencion}
-            return self.iniciar_carpeta(orden["nombre"])
+            return self.iniciar_carpeta(orden["nombre"], orden.get("archivo"))
         if orden.get("falta_lenguaje"):
             return self.iniciar_archivo(orden, carpeta)
         if self.clasificador is not None:

@@ -60,15 +60,17 @@ La lectura no marca correos como leídos: se solicita `gmail.readonly`. El enví
 
 ## Aplicaciones y archivos
 
-El catálogo busca accesos directos del menú Inicio del usuario y del sistema. También detecta Sublime Text y varias aplicaciones de Windows. En **Aplicaciones y archivos**, puedes registrar cualquier programa que falte indicando un nombre y la ruta de su `.exe` o `.lnk`. Esa configuración se guarda localmente en `aplicaciones_locales.json`.
+El catálogo busca accesos directos del menú Inicio del usuario y del sistema. También detecta Sublime Text y varias aplicaciones de Windows. En **Aplicaciones**, puedes registrar cualquier programa que falte indicando un nombre y la ruta de su `.exe` o `.lnk`. Esa configuración se guarda localmente en `aplicaciones_locales.json`.
 
 Se abren las aplicaciones detectadas o registradas. Los nombres desconocidos no se convierten en comandos de terminal. Una aplicación desinstalada, que requiera permisos especiales o que no tenga un acceso registrado puede necesitar configuración adicional.
 
 Elige el editor en esa misma pestaña. Al decir «abre Sublime Text», también se selecciona para los archivos siguientes. El archivo se crea directamente con Python y se abre en el editor: no se simulan clics ni pulsaciones del teclado. [Sublime admite recibir rutas de archivos por línea de comandos](https://www.sublimetext.com/docs/command_line.html).
 
-En **Aplicaciones y archivos**, abre **Cambiar la carpeta predeterminada**, escribe la **Carpeta de destino** y pulsa **Guardar carpeta**. Puedes pegar una ruta completa de Windows o indicar una carpeta relativa al proyecto. Para volver a `archivos_creados/`, guarda el campo vacío.
+En **Archivos**, escribe la **Carpeta de destino** y pulsa **Guardar carpeta**. Puedes pegar una ruta completa de Windows o indicar una carpeta relativa al proyecto. Para volver a `archivos_creados/`, guarda el campo vacío.
 
-Las carpetas que creas por voz o con **Crear carpeta** aparecen en **Carpetas creadas** incluso después de reiniciar. Se crean dentro de la carpeta predeterminada. Para elegir dónde guardar un archivo, añade «en la carpeta Proyectos» al final de la orden. Si omites el destino y hay carpetas registradas, o si el nombre dictado no coincide, el asistente muestra las opciones. Puedes elegir con el selector, dictar el nombre o decir «opción dos». La plantilla se decide después de elegir el destino.
+Las carpetas que creas por voz desde **Inicio** o con **Crear carpeta** aparecen en **Archivos** incluso después de reiniciar. Se crean dentro de la carpeta predeterminada. Para elegir dónde guardar un archivo, añade «en la carpeta Proyectos» al final de la orden. Si omites el destino y hay carpetas registradas, o si el nombre dictado no coincide, el asistente muestra las opciones. Puedes elegir con el selector, dictar el nombre o decir «opción dos». La plantilla se decide después de elegir el destino.
+
+También puedes decir «Crea una carpeta llamada Laboratorio y dentro crea un archivo de Python llamado notas». Si esa carpeta ya existe en el destino predeterminado, el asistente la usa para el archivo. Puedes escribir «Crea un archivo llamado práctica.py en la carpeta Proyectos» si prefieres indicar la extensión directamente.
 
 Se admiten `.c`, `.cpp`, `.java`, `.py`, `.txt` y `.md`, sin rutas, espacios ni nombres reservados de Windows en el nombre del archivo. No se sobrescriben archivos existentes. Puedes decir el lenguaje y el nombre en una sola orden, o decir «archivo de Java» y contestar con el nombre cuando se te pregunte. También se reconoce «punto se pe pe» como `.cpp`. Si en una orden por lenguaje Vosk omite el lenguaje, el asistente conserva el nombre que oyó y te deja indicar el lenguaje por voz o con los botones.
 
@@ -106,7 +108,7 @@ Intención + datos → acción Python → resultado → voz de Windows
 
 Una explicación sencilla de RNN/LSTM: las palabras se convierten en números; Embedding produce vectores; la capa recurrente resume la frase; Linear calcula una puntuación por intención. Se ignora el relleno de frases cortas. La intención con mayor probabilidad se acepta si supera 0.60 y coincide con una orden soportada. Ese valor es un umbral práctico, no una garantía de exactitud.
 
-La RNN y la LSTM se entrenan con las mismas frases y se prueban con otras. Se guardan en `models/intenciones/`, junto con `evaluacion.json`. Los resultados se muestran en **Guía y exposición**. Es un conjunto académico pequeño y escrito: no evalúa acentos, ruido, el reconocimiento de Vosk ni comprensión general. Puedes ampliar las frases y reentrenar; reinicia la interfaz después para cargar los nuevos modelos.
+La RNN y la LSTM se entrenan con las mismas frases y se prueban con otras. Se guardan en `models/intenciones/`, junto con `evaluacion.json`. Los resultados se muestran en **Guía de uso**. El conjunto de evaluación contiene frases escritas. Puedes ampliar las frases y reentrenar el modelo. Después, reinicia la interfaz para cargar los nuevos modelos.
 
 En **Modelo de intenciones** puedes comparar LSTM y RNN o elegir **Comandos directos** para probar las acciones sin una red entrenada. Ese modo utiliza reglas explícitas, y la interfaz lo identifica. Las órdenes Confirmar envío y Cancelar siempre se reconocen de forma explícita. La red no decide enviar por su cuenta y el cuerpo de los correos nunca se interpreta como una orden.
 

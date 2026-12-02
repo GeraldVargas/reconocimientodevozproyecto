@@ -38,16 +38,27 @@ LENGUAJES = {
 MARCA_NOMBRE = r"(?:llamad[oa]|que se llam[ea]|con (?:el )?nombre(?: de)?)"
 INTRO_NOMBRE = re.compile(rf"^{MARCA_NOMBRE}(?:\s+|$)", re.I)
 INTRO_ARCHIVO = re.compile(r"^(?:(?:un|el)\s+)?archivo(?:\s+|$)", re.I)
-VERBO_CREAR = re.compile(r"^(?:crea|crear|creame|genera|generar|cree(?=\s+(?:(?:un|el)\s+)?archivo\b))\b")
+VERBOS_CREACION = r"(?:crea|crear|crear[aá]|cr[eé]ame|cree|creé|genera|generar|haz)"
+PEDIDO_ARCHIVO = rf"{VERBOS_CREACION}\s+(?:(?:un|el)\s+)?archivo\b"
+VERBO_CREAR = re.compile(r"^(?:crea|crear|creara|creame|genera|generar|(?:cree|haz)(?=\s+(?:(?:un|el)\s+)?archivo\b))\b")
 INTRO_CREAR_CARPETA = re.compile(
-    r"^(?:crea|crear|cr[eé]ame|cree|creé|genera|generar|haz)\s+"
+    rf"^{VERBOS_CREACION}\s+"
     r"(?:(?:una|la|otra)\s+)?(?:nueva\s+)?carpeta(?:\s+|$)", re.I,
 )
-INTRO_CARPETA = re.compile(r"^(?:(?:la|mi|una)\s+)?carpeta(?:\s+|$)", re.I)
+CARPETA_DESTINO = r"(?:(?:la|mi|una)\s+)?carpeta(?:\s+de(?=\s|$))?"
+INTRO_CARPETA = re.compile(rf"^{CARPETA_DESTINO}(?:\s+|$)", re.I)
 INDICACION_GUARDAR = r"(?:(?:y\s+)?gu[aá]rdal[oa]\s+)?"
 DESTINO_ARCHIVO = re.compile(
     rf"\s+{INDICACION_GUARDAR}"
-    r"(?:en\s+(?:(?:la|mi|una)\s+)?carpeta|dentro\s+de(?:\s+(?:(?:la|mi|una)\s+)?carpeta)?)(?:\s+|$)", re.I,
+    rf"(?:en\s+{CARPETA_DESTINO}|dentro\s+de(?:\s+{CARPETA_DESTINO})?)(?:\s+|$)", re.I,
+)
+DESTINO_ANTES = re.compile(
+    rf'^(?:en|dentro\s+de)\s+{CARPETA_DESTINO}\s+(?P<carpeta>"[^"]+"|[^"]+?)'
+    rf'[,\s]+(?P<pedido>{PEDIDO_ARCHIVO}.*)$', re.I,
+)
+ARCHIVO_EN_CARPETA_NUEVA = re.compile(
+    rf"(?:\s*,\s*|\s+|^)y\s+(?:luego\s+)?"
+    rf"(?:(?:adentro|dentro)(?:\s+de\s+ella)?(?:,?\s+|$)|(?={PEDIDO_ARCHIVO}))", re.I,
 )
 OPCION_PLANTILLA = re.compile(r"\s+(?:(con|sin) (?:mi |la |el )?(?:plantilla|template)|vac[ií]o)\s*$", re.I)
 
@@ -101,16 +112,19 @@ def archivo_por_lenguaje(descripcion, con_encabezado=False):
         palabras = resto.split()
         # Las formas más largas, como «ce más más», se prueban antes de «ce».
         for cantidad in range(min(3, len(palabras)), 0, -1):
-            extension = extension_lenguaje(" ".join(palabras[:cantidad]))
+            lenguaje = " ".join(palabras[:cantidad])
+            extension = extension_lenguaje(lenguaje)
+            if con_encabezado and inicio and normalizar(lenguaje) == "patton":
+                extension = ".py"
             if extension:
                 nombre = " ".join(palabras[cantidad:])
                 # «De amado» es un dictado defectuoso de «llamado». Pide el nombre de nuevo.
                 if re.match(r"^de amad[oa]\b", nombre, re.I):
                     nombre = ""
                 return nombre, extension
-        if inicio:
-            # Si el dictado omitió el lenguaje, conserva el nombre que sí se oyó.
-            marca = re.search(rf"(?<!\S){MARCA_NOMBRE}(?:\s+|$)(.*)$", resto, re.I)
+        # Ante un lenguaje incierto, conserva el nombre dictado después de «llamado».
+        marca = re.search(rf"(?<!\S){MARCA_NOMBRE}(?:\s+|$)(.*)$", resto, re.I)
+        if inicio or marca:
             return (marca.group(1) if marca else ""), None
     final = re.fullmatch(r"(.+?)\s+(?:de|en)\s+(.+)", descripcion, re.I)
     if final:
@@ -172,6 +186,7 @@ def separar_plantilla(texto):
 
 
 def orden_crear_archivo(texto, solo_archivo):
+    texto = texto.rstrip(".!?").rstrip()
     pedido, plantilla = separar_plantilla(texto)
     pedido, carpeta = separar_destino(pedido, solo_archivo)
     if plantilla is None and carpeta is not None:
@@ -188,7 +203,7 @@ def orden_crear_archivo(texto, solo_archivo):
         extension = extension_lenguaje(nombre.rpartition(".")[2])
         if extension:
             return {**orden_por_lenguaje(nombre, extension, plantilla), "carpeta": carpeta}
-    if not nombre or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]{0,63}", nombre):
+    if not nombre or re.fullmatch(r"[^\W\d][\w-]{0,63}", unicodedata.normalize("NFC", nombre)):
         return {**orden_por_lenguaje(nombre, None, plantilla), "carpeta": carpeta}
     texto_modelo = pedido + (" con plantilla" if plantilla else "")
     if solo_archivo:
@@ -197,6 +212,23 @@ def orden_crear_archivo(texto, solo_archivo):
         "intencion": "crear_archivo", "nombre": nombre, "carpeta": carpeta,
         "plantilla": plantilla, "texto_modelo": texto_modelo,
     }
+
+
+def orden_crear_carpeta(descripcion):
+    descripcion = re.sub(rf"^nueva(?:\s+(?={MARCA_NOMBRE}\b)|$)", "", descripcion, flags=re.I)
+    nombre = INTRO_NOMBRE.sub("", descripcion)
+    # Las comillas permiten que el nombre contenga palabras como «y adentro».
+    literal = re.match(r'^"[^"]*"', nombre)
+    enlace = ARCHIVO_EN_CARPETA_NUEVA.search(nombre, literal.end() if literal else 0)
+    pedido = nombre[enlace.end():].strip() if enlace else ""
+    if enlace:
+        nombre = nombre[:enlace.start()]
+    orden = {"intencion": "crear_carpeta", "nombre": sin_comillas(nombre)}
+    if re.match(rf"^{PEDIDO_ARCHIVO}", pedido, re.I):
+        orden["archivo"] = orden_crear_archivo(pedido, False)
+    elif INTRO_ARCHIVO.match(pedido):
+        orden["archivo"] = orden_crear_archivo(f"crea {pedido}", False)
+    return orden
 
 
 def interpretar(texto):
@@ -217,10 +249,15 @@ def interpretar(texto):
     frase_carpeta = original.strip("¡!¿?").rstrip().removesuffix(".").rstrip()
     crear_carpeta = INTRO_CREAR_CARPETA.match(frase_carpeta)
     if crear_carpeta:
-        descripcion = frase_carpeta[crear_carpeta.end():]
-        descripcion = re.sub(rf"^nueva(?:\s+(?={MARCA_NOMBRE}\b)|$)", "", descripcion, flags=re.I)
-        nombre = sin_comillas(INTRO_NOMBRE.sub("", descripcion))
-        return {"intencion": "crear_carpeta", "nombre": nombre}
+        return orden_crear_carpeta(frase_carpeta[crear_carpeta.end():])
+
+    delante = DESTINO_ANTES.match(frase_carpeta)
+    if delante:
+        carpeta = sin_comillas(delante["carpeta"])
+        orden = orden_crear_archivo(delante["pedido"], False)
+        if orden["carpeta"] is not None and normalizar(orden["carpeta"]) != normalizar(carpeta):
+            carpeta = ""
+        return {**orden, "carpeta": carpeta}
 
     solo_archivo = bool(INTRO_ARCHIVO.match(limpio))
     if solo_archivo or VERBO_CREAR.match(limpio):

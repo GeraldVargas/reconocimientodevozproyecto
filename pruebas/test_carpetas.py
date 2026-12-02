@@ -84,3 +84,44 @@ class CarpetasTest(unittest.TestCase):
             self.asistente.procesar("crea una carpeta llamada Tareas")
         self.assertEqual(list(self.asistente.carpetas_disponibles()), ["Tareas"])
 
+    def test_orden_compuesta_crea_archivo_dentro_incluso_si_la_carpeta_ya_existe(self):
+        self.asistente.procesar("crea una carpeta llamada proyectos")
+        orden = "crear una carpeta llamada proyectos y adentro crea un archivo de pacto llamado práctica en la carpeta de proyectos"
+        self.assertIn("¿De qué lenguaje", self.asistente.procesar(orden))
+        self.assertTrue(self.asistente.archivo_pendiente["falta_lenguaje"])
+        self.assertEqual(self.asistente.archivo_pendiente["carpeta"], self.destino / "proyectos")
+        self.assertIn("Archivo creado", self.asistente.procesar("Python"))
+        self.assertTrue((self.destino / "proyectos" / "práctica.py").is_file())
+        self.assertFalse((self.destino / "práctica.py").exists())
+        self.assertEqual(list(p.name for p in self.destino.iterdir()), ["proyectos"])
+
+    def test_nombre_acentuado_y_nueva_orden_durante_la_aclaracion(self):
+        self.asistente.procesar("crea una carpeta llamada proyectos")
+        self.asistente.procesar("crea un archivo de desconocido llamado anterior en la carpeta proyectos")
+        self.assertTrue(self.asistente.archivo_pendiente["falta_lenguaje"])
+        self.asistente.procesar("crea un archivo de se llamado prácticas en la carpeta proyectos")
+        self.asistente.procesar("crea un archivo de patton llamado práctico en la carpeta proyectos")
+        self.assertTrue((self.destino / "proyectos" / "prácticas.c").is_file())
+        self.assertTrue((self.destino / "proyectos" / "práctico.py").is_file())
+        self.assertEqual(self.abrir.call_count, 2)
+
+    def test_ejemplos_de_archivos_y_conflicto_de_destino(self):
+        respuesta = self.asistente.procesar("crea una carpeta llamada Laboratorio y dentro crea un archivo de Python llamado notas")
+        self.assertIn("Archivo creado", respuesta)
+        self.assertTrue((self.destino / "Laboratorio" / "notas.py").is_file())
+        respuesta = self.asistente.procesar("crea una carpeta llamada Proyectos y dentro crea un archivo de Python llamado notas en la carpeta Laboratorio")
+        self.assertIn("dos carpetas", respuesta)
+        self.assertFalse((self.destino / "Proyectos").exists())
+        self.asistente.procesar("crea una carpeta llamada Proyectos")
+        respuesta = self.asistente.procesar("crea un archivo llamado práctica.py en la carpeta Proyectos")
+        self.assertIn("Archivo creado", respuesta)
+        self.assertTrue((self.destino / "Proyectos" / "práctica.py").is_file())
+
+    def test_destino_al_principio_con_nombre_dudoso(self):
+        self.asistente.procesar("crea una carpeta llamada proyectos")
+        frase = "dentro de la carpeta proyecto crear un archivo país llamado práctica"
+        self.assertIn("¿Dónde", self.asistente.procesar(frase))
+        self.assertIn("¿De qué lenguaje", self.asistente.procesar("proyectos"))
+        self.assertIn("Archivo creado", self.asistente.procesar("Python"))
+        self.assertTrue((self.destino / "proyectos" / "práctica.py").is_file())
+

@@ -3,14 +3,15 @@ address = "127.0.0.1"
 headless = true
 
 [browser]
+serverAddress = "127.0.0.1"
 gatherUsageStats = false
 
 [theme]
 base = "light"
-primaryColor = "#1856b9"
-backgroundColor = "#fcfdff"
-secondaryBackgroundColor = "#edf3fa"
-textColor = "#17283f"
-borderColor = "#cdd9e8"
+primaryColor = "#6D5BF0"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F6F3FF"
+textColor = "#1B1840"
+borderColor = "#E3DDFB"
 showWidgetBorder = true
 showSidebarBorder = true

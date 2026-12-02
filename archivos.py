@@ -3,6 +3,7 @@ from pathlib import Path, PureWindowsPath
 import re
 from tempfile import NamedTemporaryFile
 from threading import Lock
+import unicodedata
 
 from configuracion import BASE, CARPETA_ARCHIVOS, CARPETA_PLANTILLAS, PREFERENCIA_CARPETA, REGISTRO_CARPETAS
 
@@ -77,7 +78,7 @@ def carpetas_creadas():
     return [Path(ruta) for ruta in guardadas if Path(ruta).is_dir()]
 
 
-def crear_carpeta(nombre):
+def crear_carpeta(nombre, *, reutilizar=False):
     nombre = nombre.strip()
     if not re.fullmatch(r"[\w-]+(?: [\w-]+)*", nombre) or len(nombre) > 100:
         raise ValueError("Di un nombre de carpeta como Mis proyectos. Puedes usar letras, números, espacios y guiones.")
@@ -86,18 +87,24 @@ def crear_carpeta(nombre):
     ruta = carpeta_de_archivos().resolve() / nombre
     with _registro_lock:
         guardadas = carpetas_creadas()
+        nueva = True
         try:
             ruta.mkdir(parents=True)
         except FileExistsError:
-            raise ValueError(f"Ya existe una carpeta o un archivo llamado {nombre} en {ruta.parent}.") from None
+            if not reutilizar or not ruta.is_dir() or ruta.resolve() != ruta:
+                raise ValueError(f"Ya existe una carpeta o un archivo llamado {nombre} en {ruta.parent}.") from None
+            nueva = False
+            if ruta in guardadas:
+                return ruta
         try:
             _guardar_texto(REGISTRO_CARPETAS, json.dumps([str(p) for p in [*guardadas, ruta]], ensure_ascii=False))
         except OSError:
             # Solo revierte la carpeta recién creada y solo mientras siga vacía.
-            try:
-                ruta.rmdir()
-            except OSError:
-                pass
+            if nueva:
+                try:
+                    ruta.rmdir()
+                except OSError:
+                    pass
             raise
     return ruta
 
@@ -119,8 +126,8 @@ def localizar_carpeta(nombre, base):
 
 
 def ruta_archivo_nuevo(nombre, carpeta=None):
-    nombre = nombre.strip()
-    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]{0,63}\.(cpp|c|java|py|txt|md)", nombre, re.I):
+    nombre = unicodedata.normalize("NFC", nombre.strip())
+    if not re.fullmatch(r"[^\W\d][\w-]{0,63}\.(cpp|c|java|py|txt|md)", nombre, re.I):
         raise ValueError("Usa un nombre sin espacios ni rutas, como template.cpp, MiClase.java o notas.txt.")
     directorio = carpeta_de_archivos() if carpeta is None else Path(carpeta)
     ruta = directorio.resolve() / nombre
