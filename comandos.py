@@ -39,6 +39,30 @@ MARCA_NOMBRE = r"(?:llamad[oa]|que se llam[ea]|con (?:el )?nombre(?: de)?)"
 INTRO_NOMBRE = re.compile(rf"^{MARCA_NOMBRE}(?:\s+|$)", re.I)
 INTRO_ARCHIVO = re.compile(r"^(?:(?:un|el)\s+)?archivo(?:\s+|$)", re.I)
 VERBO_CREAR = re.compile(r"^(?:crea|crear|creame|genera|generar|cree(?=\s+(?:(?:un|el)\s+)?archivo\b))\b")
+INTRO_CREAR_CARPETA = re.compile(
+    r"^(?:crea|crear|cr[eé]ame|cree|creé|genera|generar|haz)\s+"
+    r"(?:(?:una|la|otra)\s+)?(?:nueva\s+)?carpeta(?:\s+|$)", re.I,
+)
+INTRO_CARPETA = re.compile(r"^(?:(?:la|mi|una)\s+)?carpeta(?:\s+|$)", re.I)
+INDICACION_GUARDAR = r"(?:(?:y\s+)?gu[aá]rdal[oa]\s+)?"
+DESTINO_ARCHIVO = re.compile(
+    rf"\s+{INDICACION_GUARDAR}"
+    r"(?:en\s+(?:(?:la|mi|una)\s+)?carpeta|dentro\s+de(?:\s+(?:(?:la|mi|una)\s+)?carpeta)?)(?:\s+|$)", re.I,
+)
+OPCION_PLANTILLA = re.compile(r"\s+(?:(con|sin) (?:mi |la |el )?(?:plantilla|template)|vac[ií]o)\s*$", re.I)
+
+
+def sin_comillas(texto):
+    texto = texto.strip()
+    if len(texto) >= 2 and texto[0] == texto[-1] == '"':
+        return texto[1:-1].strip()
+    return texto
+
+
+def nombre_carpeta(texto):
+    texto = re.sub(rf"^{INDICACION_GUARDAR}(?:en|dentro\s+de)(?:\s+|$)", "", texto.strip(), flags=re.I)
+    texto = INTRO_CARPETA.sub("", texto)
+    return sin_comillas(INTRO_NOMBRE.sub("", texto))
 
 
 def extension_lenguaje(texto):
@@ -108,6 +132,73 @@ def orden_por_lenguaje(nombre, extension, plantilla):
     return orden
 
 
+def descripcion_archivo(texto, solo_archivo):
+    descripcion = texto if solo_archivo else re.sub(r"^\S+\s*", "", texto)
+    encabezado = INTRO_ARCHIVO.match(descripcion)
+    if encabezado:
+        descripcion = descripcion[encabezado.end():]
+    else:
+        descripcion = re.sub(r"^(?:un|el)\s+", "", descripcion, flags=re.I)
+    lenguaje_al_inicio = bool(encabezado) and not INTRO_NOMBRE.match(descripcion)
+    return INTRO_NOMBRE.sub("", descripcion), lenguaje_al_inicio
+
+
+def separar_destino(texto, solo_archivo):
+    destino = DESTINO_ARCHIVO.search(texto)
+    if destino:
+        return texto[:destino.start()], sin_comillas(texto[destino.end():])
+
+    # «En Java» indica un lenguaje. Solo toma un destino sin la palabra «carpeta»
+    # cuando el lenguaje o la extensión ya está explícito en la parte anterior.
+    for destino in re.finditer(rf"\s+{INDICACION_GUARDAR}en\s+", texto, re.I):
+        carpeta = texto[destino.end():]
+        if extension_lenguaje(carpeta):
+            continue
+        pedido = texto[:destino.start()]
+        descripcion, lenguaje_al_inicio = descripcion_archivo(pedido, solo_archivo)
+        descripcion = OPCION_PLANTILLA.sub("", descripcion)
+        por_lenguaje = archivo_por_lenguaje(descripcion, lenguaje_al_inicio)
+        extension = nombre_archivo(descripcion).rpartition(".")[2].lower()
+        if (por_lenguaje and por_lenguaje[1]) or extension in {"c", "cpp", "java", "py", "txt", "md"}:
+            return pedido, sin_comillas(carpeta)
+    return texto, None
+
+
+def separar_plantilla(texto):
+    opcion = OPCION_PLANTILLA.search(texto)
+    if opcion is None:
+        return texto, None
+    return texto[:opcion.start()], (opcion.group(1) or "").lower() == "con"
+
+
+def orden_crear_archivo(texto, solo_archivo):
+    pedido, plantilla = separar_plantilla(texto)
+    pedido, carpeta = separar_destino(pedido, solo_archivo)
+    if plantilla is None and carpeta is not None:
+        pedido, plantilla = separar_plantilla(pedido)
+    descripcion, lenguaje_al_inicio = descripcion_archivo(pedido, solo_archivo)
+    por_lenguaje = archivo_por_lenguaje(descripcion, lenguaje_al_inicio)
+    if por_lenguaje is not None:
+        nombre, extension = por_lenguaje
+        return {**orden_por_lenguaje(nombre, extension, plantilla), "carpeta": carpeta}
+    if solo_archivo and carpeta is None:
+        return {"intencion": "desconocido"}
+    nombre = nombre_archivo(descripcion)
+    if nombre != descripcion:
+        extension = extension_lenguaje(nombre.rpartition(".")[2])
+        if extension:
+            return {**orden_por_lenguaje(nombre, extension, plantilla), "carpeta": carpeta}
+    if not nombre or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]{0,63}", nombre):
+        return {**orden_por_lenguaje(nombre, None, plantilla), "carpeta": carpeta}
+    texto_modelo = pedido + (" con plantilla" if plantilla else "")
+    if solo_archivo:
+        texto_modelo = "crea el archivo " + nombre + (" con plantilla" if plantilla else "")
+    return {
+        "intencion": "crear_archivo", "nombre": nombre, "carpeta": carpeta,
+        "plantilla": plantilla, "texto_modelo": texto_modelo,
+    }
+
+
 def interpretar(texto):
     original = texto.strip()
     limpio = normalizar(original)
@@ -123,41 +214,17 @@ def interpretar(texto):
         nombre = re.sub(r"\s+por favor$", "", nombre)
         return {"intencion": "abrir_aplicacion", "nombre": nombre}
 
-    solo_archivo = INTRO_ARCHIVO.match(limpio)
+    frase_carpeta = original.strip("¡!¿?").rstrip().removesuffix(".").rstrip()
+    crear_carpeta = INTRO_CREAR_CARPETA.match(frase_carpeta)
+    if crear_carpeta:
+        descripcion = frase_carpeta[crear_carpeta.end():]
+        descripcion = re.sub(rf"^nueva(?:\s+(?={MARCA_NOMBRE}\b)|$)", "", descripcion, flags=re.I)
+        nombre = sin_comillas(INTRO_NOMBRE.sub("", descripcion))
+        return {"intencion": "crear_carpeta", "nombre": nombre}
+
+    solo_archivo = bool(INTRO_ARCHIVO.match(limpio))
     if solo_archivo or VERBO_CREAR.match(limpio):
-        opcion = re.search(r"\s+(?:(con|sin) (?:mi |la |el )?(?:plantilla|template)|vac[ií]o)\s*$", original, re.I)
-        plantilla = None
-        texto_modelo = texto
-        if opcion:
-            plantilla = (opcion.group(1) or "").lower() == "con"
-            original = original[:opcion.start()]
-            # Usa las formas de la orden que ya conocen los modelos entrenados.
-            texto_modelo = original + (" con plantilla" if plantilla else "")
-        descripcion = original if solo_archivo else re.sub(r"^\S+\s*", "", original)
-        encabezado = INTRO_ARCHIVO.match(descripcion)
-        if encabezado:
-            descripcion = descripcion[encabezado.end():]
-        else:
-            descripcion = re.sub(r"^(?:un|el)\s+", "", descripcion, flags=re.I)
-        lenguaje_al_inicio = bool(encabezado) and not INTRO_NOMBRE.match(descripcion)
-        descripcion = INTRO_NOMBRE.sub("", descripcion)
-        por_lenguaje = archivo_por_lenguaje(descripcion, lenguaje_al_inicio)
-        if por_lenguaje is not None:
-            nombre, extension = por_lenguaje
-            return orden_por_lenguaje(nombre, extension, plantilla)
-        if solo_archivo:
-            return {"intencion": "desconocido"}
-        nombre = nombre_archivo(descripcion)
-        if nombre != descripcion:
-            extension = extension_lenguaje(nombre.rpartition(".")[2])
-            if extension:
-                return orden_por_lenguaje(nombre, extension, plantilla)
-        if not nombre or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]{0,63}", nombre):
-            return orden_por_lenguaje(nombre, None, plantilla)
-        return {
-            "intencion": "crear_archivo", "nombre": nombre,
-            "plantilla": plantilla, "texto_modelo": texto_modelo,
-        }
+        return orden_crear_archivo(original, solo_archivo)
 
     if re.match(r"^(responde|responder|contesta|contestar)\b", limpio):
         partes = re.split(r"\s+(?:diciendo|con el mensaje|que)\s+|:\s*", original, maxsplit=1, flags=re.I)

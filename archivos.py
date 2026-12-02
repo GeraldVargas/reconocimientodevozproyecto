@@ -1,10 +1,14 @@
-from pathlib import Path
+import json
+from pathlib import Path, PureWindowsPath
 import re
 from tempfile import NamedTemporaryFile
+from threading import Lock
 
-from configuracion import BASE, CARPETA_ARCHIVOS, CARPETA_PLANTILLAS, PREFERENCIA_CARPETA
+from configuracion import BASE, CARPETA_ARCHIVOS, CARPETA_PLANTILLAS, PREFERENCIA_CARPETA, REGISTRO_CARPETAS
 
 EXTENSIONES_PLANTILLA = (".cpp", ".java", ".py", ".c")
+NOMBRES_RESERVADOS = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(10)), *(f"LPT{i}" for i in range(10))}
+_registro_lock = Lock()
 
 
 def _ruta_plantilla(extension):
@@ -65,6 +69,55 @@ def guardar_carpeta_archivos(texto):
     return destino
 
 
+def carpetas_creadas():
+    try:
+        guardadas = json.loads(REGISTRO_CARPETAS.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return []
+    return [Path(ruta) for ruta in guardadas if Path(ruta).is_dir()]
+
+
+def crear_carpeta(nombre):
+    nombre = nombre.strip()
+    if not re.fullmatch(r"[\w-]+(?: [\w-]+)*", nombre) or len(nombre) > 100:
+        raise ValueError("Di un nombre de carpeta como Mis proyectos. Puedes usar letras, números, espacios y guiones.")
+    if nombre.upper() in NOMBRES_RESERVADOS:
+        raise ValueError("Ese nombre está reservado por Windows.")
+    ruta = carpeta_de_archivos().resolve() / nombre
+    with _registro_lock:
+        guardadas = carpetas_creadas()
+        try:
+            ruta.mkdir(parents=True)
+        except FileExistsError:
+            raise ValueError(f"Ya existe una carpeta o un archivo llamado {nombre} en {ruta.parent}.") from None
+        try:
+            _guardar_texto(REGISTRO_CARPETAS, json.dumps([str(p) for p in [*guardadas, ruta]], ensure_ascii=False))
+        except OSError:
+            # Solo revierte la carpeta recién creada y solo mientras siga vacía.
+            try:
+                ruta.rmdir()
+            except OSError:
+                pass
+            raise
+    return ruta
+
+
+def localizar_carpeta(nombre, base):
+    texto = nombre.strip().strip('"')
+    ruta = Path(texto).expanduser()
+    if ruta.is_absolute():
+        return ruta.resolve() if ruta.is_dir() else None
+    # Las rutas relativas pertenecen al destino configurado y deben existir.
+    partes = PureWindowsPath(texto)
+    if not texto or texto == "." or partes.anchor or ".." in partes.parts:
+        return None
+    candidata = base / ruta
+    if not candidata.is_dir():
+        return None
+    destino = candidata.resolve()
+    return destino if destino.is_relative_to(base.resolve()) else None
+
+
 def ruta_archivo_nuevo(nombre, carpeta=None):
     nombre = nombre.strip()
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]{0,63}\.(cpp|c|java|py|txt|md)", nombre, re.I):
@@ -72,7 +125,7 @@ def ruta_archivo_nuevo(nombre, carpeta=None):
     directorio = carpeta_de_archivos() if carpeta is None else Path(carpeta)
     ruta = directorio.resolve() / nombre
     base = ruta.stem
-    if base.upper() in {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(10)), *(f"LPT{i}" for i in range(10))}:
+    if base.upper() in NOMBRES_RESERVADOS:
         raise ValueError("Ese nombre está reservado por Windows.")
     if ruta.suffix.lower() == ".java" and "-" in base:
         raise ValueError("El nombre de una clase Java no puede contener guiones.")

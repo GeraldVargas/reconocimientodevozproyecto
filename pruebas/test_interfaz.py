@@ -10,6 +10,10 @@ from test_sistema import gmail_de_prueba
 
 
 class InterfazTest(unittest.TestCase):
+    def setUp(self):
+        carpeta = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(patch("archivos.REGISTRO_CARPETAS", Path(carpeta) / "carpetas.json"))
+
     def test_orden_desconocida_no_vuelve_a_leer_la_ayuda(self):
         with (
             tempfile.TemporaryDirectory() as carpeta,
@@ -49,13 +53,17 @@ class InterfazTest(unittest.TestCase):
             pulsar("Guardar carpeta")
             pulsar("Encender micrófono")
             callback = entrada.call_args.kwargs["callback"]
-            callback(np.ones((25, 1), dtype=np.float32), 25, None, Mock(input_overflow=False))
+            muestras = (0.04 * np.sin(2 * np.pi * 230 * np.arange(16000) / 16000)).astype(np.float32)
+            callback(muestras.reshape(-1, 1), len(muestras), None, Mock(input_overflow=False))
             app.run()
             transcribir.assert_not_called()
             abrir.assert_not_called()
             pulsar("Apagar micrófono y procesar")
             transcribir.assert_called_once()
-            self.assertEqual(transcribir.call_args.args[0].tolist(), [32767] * 25)
+            pcm = transcribir.call_args.args[0]
+            self.assertEqual(pcm.dtype, np.int16)
+            self.assertEqual(pcm.shape, muestras.shape)
+            self.assertGreater(np.max(np.abs(pcm)), np.max(np.abs(muestras)) * 32767)
             self.assertTrue((destino / "demo.cpp").is_file())
             app.run()
             transcribir.assert_called_once()
@@ -123,6 +131,31 @@ class InterfazTest(unittest.TestCase):
             selector = next(s for s in app.selectbox if s.label == "Extensión de la plantilla")
             selector.select(".java").run()
             self.assertEqual(app.text_area[0].value, "class Ejemplo {}")
+
+    def test_elegir_en_pantalla_cuando_la_carpeta_no_coincide(self):
+        with (
+            tempfile.TemporaryDirectory() as carpeta,
+            patch("archivos.CARPETA_ARCHIVOS", Path(carpeta) / "archivos"),
+            patch("archivos.PREFERENCIA_CARPETA", Path(carpeta) / "destino.txt"),
+            patch("archivos.CARPETA_PLANTILLAS", Path(carpeta) / "plantillas"),
+            patch("configuracion.CARPETA_MODELOS", Path(carpeta) / "modelos"),
+            patch("asistente.abrir_aplicacion") as abrir,
+            patch("voz.hablar"),
+        ):
+            app = AppTest.from_file(str(BASE / "app.py"), default_timeout=30).run()
+            for orden in ("crea una carpeta llamada Proyectos", "crea un archivo de Python llamado tarea en la carpeta proyetos"):
+                next(w for w in app.text_input if w.label == "Escribe una orden o corrige el dictado").input(orden)
+                next(w for w in app.button if w.label == "Ejecutar orden").click().run()
+                self.assertFalse(app.exception)
+            abrir.assert_not_called()
+            selector = next(w for w in app.selectbox if w.label == "Elige la carpeta de destino")
+            self.assertIn("Proyectos", selector.options)
+            selector.select("Proyectos").run()
+            next(w for w in app.button if w.label == "Guardar en esta carpeta").click().run()
+            self.assertFalse(app.exception)
+            self.assertTrue((Path(carpeta) / "archivos" / "Proyectos" / "tarea.py").is_file())
+            abrir.assert_called_once()
+            self.assertIsNone(app.session_state.asistente.archivo_pendiente)
 
     def test_consultar_dictar_y_confirmar_en_pantalla(self):
         gmail = gmail_de_prueba()

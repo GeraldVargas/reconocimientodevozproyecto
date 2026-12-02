@@ -127,6 +127,7 @@ class PlantillasTest(unittest.TestCase):
         self.archivos = raiz / "archivos"
         recursos.enter_context(patch("archivos.CARPETA_ARCHIVOS", self.archivos))
         recursos.enter_context(patch("archivos.PREFERENCIA_CARPETA", raiz / "destino.txt"))
+        recursos.enter_context(patch("archivos.REGISTRO_CARPETAS", raiz / "carpetas.json"))
         recursos.enter_context(patch("archivos.CARPETA_PLANTILLAS", raiz / "plantillas"))
         self.abrir = recursos.enter_context(patch("asistente.abrir_aplicacion"))
         self.asistente = Asistente(catalogo={})
@@ -336,6 +337,7 @@ class ConversacionTest(unittest.TestCase):
             tempfile.TemporaryDirectory() as carpeta,
             patch("archivos.CARPETA_ARCHIVOS", Path(carpeta)),
             patch("archivos.PREFERENCIA_CARPETA", Path(carpeta) / "destino.txt"),
+            patch("archivos.REGISTRO_CARPETAS", Path(carpeta) / "carpetas.json"),
             patch("archivos.CARPETA_PLANTILLAS", Path(carpeta) / "plantillas"),
             patch("asistente.abrir_aplicacion") as abrir,
         ):

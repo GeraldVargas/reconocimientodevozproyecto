@@ -31,6 +31,8 @@ La descarga de Vosk se hace una vez. Voz, aplicaciones y archivos funcionan loca
 | Cancelar | Descarta el borrador, termina el dictado o cancela la creación del archivo pendiente. |
 | Abre Sublime Text | Inicia el editor instalado. |
 | Abre la calculadora | Inicia la aplicación detectada. |
+| Crea una carpeta llamada Proyectos | Crea y recuerda la carpeta `Proyectos` dentro de la carpeta predeterminada. |
+| Crea un archivo de Python llamado tarea en la carpeta Proyectos | Crea `tarea.py` en `Proyectos`. |
 | Crea un archivo de ce más más llamado demo | Crea `demo.cpp` y ofrece tu plantilla de C++ si guardaste una. |
 | Crea un archivo de ce llamado suma | Crea `suma.c`. |
 | Crea un archivo de Java llamado MiClase con plantilla | Crea `MiClase.java` con tu plantilla o el ejemplo incluido. |
@@ -39,6 +41,8 @@ La descarga de Vosk se hace una vez. Voz, aplicaciones y archivos funcionan loca
 | Ayuda | Lee ejemplos de órdenes. |
 
 Pulsa **Encender micrófono**, habla cuando veas **Grabando** y pulsa **Apagar micrófono y procesar** al terminar. Entonces Vosk transcribe la grabación y el asistente interpreta la orden. Repite estos dos pasos para cada respuesta por voz. También puedes escribirla. La primera carga de Vosk tarda más que las siguientes.
+
+Antes de transcribir, se atenúa el ruido grave y se ajusta el volumen de la señal. Si una grabación llega sin una señal utilizable, la interfaz te pide comprobar el micrófono.
 
 ## Conectar Gmail
 
@@ -62,7 +66,9 @@ Se abren las aplicaciones detectadas o registradas. Los nombres desconocidos no 
 
 Elige el editor en esa misma pestaña. Al decir «abre Sublime Text», también se selecciona para los archivos siguientes. El archivo se crea directamente con Python y se abre en el editor: no se simulan clics ni pulsaciones del teclado. [Sublime admite recibir rutas de archivos por línea de comandos](https://www.sublimetext.com/docs/command_line.html).
 
-En **Aplicaciones y archivos**, escribe la **Carpeta de destino** y pulsa **Guardar carpeta**. Puedes pegar una ruta completa de Windows o indicar una carpeta relativa al proyecto. La aplicación crea la carpeta si hace falta y recuerda tu elección al reiniciar. Para volver a `archivos_creados/`, guarda el campo vacío. Si ya pediste un archivo y queda por decidir su nombre o plantilla, ese archivo conserva el destino que tenía al pedirlo.
+En **Aplicaciones y archivos**, abre **Cambiar la carpeta predeterminada**, escribe la **Carpeta de destino** y pulsa **Guardar carpeta**. Puedes pegar una ruta completa de Windows o indicar una carpeta relativa al proyecto. Para volver a `archivos_creados/`, guarda el campo vacío.
+
+Las carpetas que creas por voz o con **Crear carpeta** aparecen en **Carpetas creadas** incluso después de reiniciar. Se crean dentro de la carpeta predeterminada. Para elegir dónde guardar un archivo, añade «en la carpeta Proyectos» al final de la orden. Si omites el destino y hay carpetas registradas, o si el nombre dictado no coincide, el asistente muestra las opciones. Puedes elegir con el selector, dictar el nombre o decir «opción dos». La plantilla se decide después de elegir el destino.
 
 Se admiten `.c`, `.cpp`, `.java`, `.py`, `.txt` y `.md`, sin rutas, espacios ni nombres reservados de Windows en el nombre del archivo. No se sobrescriben archivos existentes. Puedes decir el lenguaje y el nombre en una sola orden, o decir «archivo de Java» y contestar con el nombre cuando se te pregunte. También se reconoce «punto se pe pe» como `.cpp`. Si en una orden por lenguaje Vosk omite el lenguaje, el asistente conserva el nombre que oyó y te deja indicar el lenguaje por voz o con los botones.
 
@@ -85,7 +91,7 @@ Intención + datos → acción Python → resultado → voz de Windows
 | --- | --- |
 | [app.py](./app.py) | Botones, formularios y estado de la interfaz Streamlit. |
 | [audio.py](./audio.py) | Enumera micrófonos y captura audio mono a 16 kHz. |
-| [preprocesamiento.py](./preprocesamiento.py) | Analiza la señal y la convierte de float32 a PCM int16. |
+| [preprocesamiento.py](./preprocesamiento.py) | Analiza la señal, atenúa los graves, ajusta el volumen y convierte a PCM int16. |
 | [reconocimiento.py](./reconocimiento.py) | Carga Vosk y convierte el audio en texto. |
 | [modelo.py](./modelo.py) | Embedding, RNN/LSTM, capa de salida y predicción. |
 | [entrenar.py](./entrenar.py) | Entrena ambas redes y calcula exactitud y matrices de confusión. |
@@ -94,7 +100,7 @@ Intención + datos → acción Python → resultado → voz de Windows
 | [asistente.py](./asistente.py) | Une los módulos y recuerda el correo y el borrador pendientes. |
 | [correo.py](./correo.py) | OAuth, consulta, lectura MIME y respuesta con Gmail API. |
 | [aplicaciones.py](./aplicaciones.py) | Detecta, registra y abre aplicaciones. |
-| [archivos.py](./archivos.py) | Valida nombres y crea archivos y plantillas. |
+| [archivos.py](./archivos.py) | Valida nombres, crea y recuerda carpetas, y guarda archivos y plantillas. |
 | [voz.py](./voz.py) | Lee cada respuesta con una voz de Windows y selecciona español si está disponible. |
 | [configuracion.py](./configuracion.py) | Centraliza las rutas del proyecto. |
 
@@ -109,12 +115,13 @@ La memoria de la conversación está en `Asistente`: correo seleccionado, dictad
 ## Demostración sugerida
 
 1. «Abre Sublime Text».
-2. «Crea un archivo de ce más más llamado demo con plantilla».
-3. Conectar Gmail y decir «Muéstrame mis últimos tres correos».
-4. «Lee el primero».
-5. «Responde al primero diciendo gracias, recibí el documento».
-6. Mostrar la vista previa y elegir Confirmar envío o Cancelar.
-7. Mostrar las matrices de confusión y explicar una orden desde Vosk hasta la acción.
+2. «Crea una carpeta llamada Proyectos».
+3. «Crea un archivo de ce más más llamado demo en la carpeta Proyectos con plantilla».
+4. Conectar Gmail y decir «Muéstrame mis últimos tres correos».
+5. «Lee el primero».
+6. «Responde al primero diciendo gracias, recibí el documento».
+7. Mostrar la vista previa y elegir Confirmar envío o Cancelar.
+8. Mostrar las matrices de confusión y explicar una orden desde Vosk hasta la acción.
 
 Usa otro nombre de archivo al repetir la demostración. Si el modelo español no entiende «Sublime Text», registra un alias sencillo para el mismo ejecutable. Si no hay una voz española disponible, instala una desde la configuración de idiomas de Windows.
 
@@ -124,7 +131,7 @@ Usa otro nombre de archivo al repetir la demostración. Si el modelo español no
 .\.venv\Scripts\python.exe -m unittest discover -s pruebas -v
 ```
 
-Las pruebas verifican archivos, rutas, comandos, MIME, hilos, confirmaciones, cancelación, errores de envío y el recorrido de Gmail en la interfaz con una cuenta simulada. No abren aplicaciones reales ni envían mensajes. El micrófono real, la reproducción por parlantes y una cuenta Gmail autorizada se comprueban manualmente en el equipo de la demostración.
+Las pruebas verifican el preprocesamiento, el registro de carpetas, la selección de destino, los archivos, las plantillas y el flujo de Gmail con una cuenta simulada. El micrófono real, la reproducción por parlantes y una cuenta Gmail autorizada se comprueban manualmente en el equipo de la demostración.
 
 Se conserva el programa original de captura para explicar las etapas por separado:
 

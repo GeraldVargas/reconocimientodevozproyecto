@@ -6,7 +6,11 @@ headless = true
 gatherUsageStats = false
 
 [theme]
-primaryColor = "#2563eb"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f1f5f9"
-textColor = "#0f172a"
+base = "light"
+primaryColor = "#1856b9"
+backgroundColor = "#fcfdff"
+secondaryBackgroundColor = "#edf3fa"
+textColor = "#17283f"
+borderColor = "#cdd9e8"
+showWidgetBorder = true
+showSidebarBorder = true

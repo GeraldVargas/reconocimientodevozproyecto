@@ -3,7 +3,7 @@ import sys
 from sounddevice import PortAudioError
 
 from audio import Grabadora, capturar_audio, listar_microfonos
-from preprocesamiento import analizar_audio, preprocesar_audio
+from preprocesamiento import analizar_audio, preparar_audio_para_reconocimiento
 from reconocimiento import cargar_modelo, reconocer_voz
 
 
@@ -25,7 +25,7 @@ def main():
     opciones.add_argument("--microfonos", action="store_true", help="Muestra los micrófonos disponibles.")
     opciones.add_argument("--capturar", action="store_true", help="Graba audio.")
     opciones.add_argument("--analizar", action="store_true", help="Muestra el análisis del audio.")
-    opciones.add_argument("--preprocesar", action="store_true", help="Convierte audio a PCM int16.")
+    opciones.add_argument("--preprocesar", action="store_true", help="Filtra y normaliza el audio antes de convertirlo a PCM int16.")
     opciones.add_argument("--reconocer", action="store_true", help="Transcribe con Vosk.")
     parser.add_argument("--duracion", type=float, help="Fija los segundos para una prueba. Por defecto, pulsa Intro para encender y apagar.")
     parser.add_argument("--dispositivo", type=int, help="Índice del micrófono que se utilizará.")
@@ -71,13 +71,13 @@ def main():
         elif argumentos.analizar:
             mostrar_analisis(audio)
         elif argumentos.preprocesar:
-            audio_pcm = preprocesar_audio(audio)
+            audio_pcm = preparar_audio_para_reconocimiento(audio)
             print(f"Formato original: {audio.dtype}")
             print(f"Formato PCM: {audio_pcm.dtype}")
             print(f"Bytes para Vosk: {len(audio_pcm.tobytes())}")
         else:
             print("Procesando audio...\n")
-            audio_pcm = preprocesar_audio(audio)
+            audio_pcm = preparar_audio_para_reconocimiento(audio)
             texto = reconocer_voz(audio_pcm, modelo)
             if texto:
                 print("Texto reconocido:")
