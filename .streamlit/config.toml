@@ -8,10 +8,10 @@ gatherUsageStats = false
 
 [theme]
 base = "light"
-primaryColor = "#6D5BF0"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F6F3FF"
-textColor = "#1B1840"
-borderColor = "#E3DDFB"
+primaryColor = "#142B49"
+backgroundColor = "#F7F9FC"
+secondaryBackgroundColor = "#E7EDF5"
+textColor = "#15253B"
+borderColor = "#D6DFEA"
 showWidgetBorder = true
 showSidebarBorder = true

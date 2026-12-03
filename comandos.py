@@ -8,14 +8,14 @@ def normalizar(texto):
     return " ".join(texto.split()).strip(" ¿?¡!.,")
 
 
+CARDINALES = {
+    "cero": 0, "uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5,
+    "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10, "veinte": 20,
+}
 NUMEROS = {
-    "cero": 0,
-    "uno": 1, "un": 1, "primero": 1, "primer": 1,
-    "dos": 2, "segundo": 2, "tres": 3, "tercero": 3,
-    "cuatro": 4, "cuarto": 4, "cinco": 5, "quinto": 5,
-    "seis": 6, "sexto": 6, "siete": 7, "septimo": 7,
-    "ocho": 8, "octavo": 8, "nueve": 9, "noveno": 9,
-    "diez": 10, "decimo": 10, "veinte": 20,
+    **CARDINALES, "un": 1, "primero": 1, "primer": 1,
+    "segundo": 2, "tercero": 3, "cuarto": 4, "quinto": 5,
+    "sexto": 6, "septimo": 7, "octavo": 8, "noveno": 9, "decimo": 10,
 }
 
 
@@ -45,6 +45,12 @@ INTRO_CREAR_CARPETA = re.compile(
     rf"^{VERBOS_CREACION}\s+"
     r"(?:(?:una|la|otra)\s+)?(?:nueva\s+)?carpeta(?:\s+|$)", re.I,
 )
+INTRO_CREAR_CARPETAS = re.compile(
+    rf"^{VERBOS_CREACION}\s+(?:(?:las|unas|otras|varias)\s+)?(?:nuevas\s+)?carpetas(?:\s+|$)", re.I,
+)
+INTRO_NOMBRES = re.compile(r"^(?:llamadas|con los nombres(?: de)?)(?:\s+|$)", re.I)
+# Las comas y la «y» separan nombres fuera de comillas.
+SEPARADOR_CARPETAS = re.compile(r'(?:,(?:\s*y(?=\s|$))?|(?<!\S)y(?!\S))(?=(?:[^"]*"[^"]*")*[^"]*$)', re.I)
 CARPETA_DESTINO = r"(?:(?:la|mi|una)\s+)?carpeta(?:\s+de(?=\s|$))?"
 INTRO_CARPETA = re.compile(rf"^{CARPETA_DESTINO}(?:\s+|$)", re.I)
 INDICACION_GUARDAR = r"(?:(?:y\s+)?gu[aá]rdal[oa]\s+)?"
@@ -68,6 +74,21 @@ def sin_comillas(texto):
     if len(texto) >= 2 and texto[0] == texto[-1] == '"':
         return texto[1:-1].strip()
     return texto
+
+
+def nombre_con_numero_final(nombre):
+    base, espacio, ultimo = nombre.rpartition(" ")
+    numero = CARDINALES.get(normalizar(ultimo))
+    return f"{base} {numero}" if espacio and numero is not None else nombre
+
+
+def nombres_carpetas(descripcion):
+    nombres = []
+    for parte in SEPARADOR_CARPETAS.split(INTRO_NOMBRES.sub("", descripcion)):
+        parte = parte.strip()
+        nombre = sin_comillas(parte)
+        nombres.append(nombre_con_numero_final(nombre) if nombre == parte else nombre)
+    return nombres
 
 
 def nombre_carpeta(texto):
@@ -247,6 +268,9 @@ def interpretar(texto):
         return {"intencion": "abrir_aplicacion", "nombre": nombre}
 
     frase_carpeta = original.strip("¡!¿?").rstrip().removesuffix(".").rstrip()
+    crear_varias = INTRO_CREAR_CARPETAS.match(frase_carpeta)
+    if crear_varias:
+        return {"intencion": "crear_carpetas", "nombres": nombres_carpetas(frase_carpeta[crear_varias.end():])}
     crear_carpeta = INTRO_CREAR_CARPETA.match(frase_carpeta)
     if crear_carpeta:
         return orden_crear_carpeta(frase_carpeta[crear_carpeta.end():])

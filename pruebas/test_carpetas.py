@@ -18,6 +18,31 @@ class CarpetasTest(unittest.TestCase):
         self.abrir = self.enterContext(patch("asistente.abrir_aplicacion"))
         self.asistente = Asistente(catalogo={})
 
+    def test_crea_y_registra_las_tres_carpetas_sin_pasar_por_el_clasificador(self):
+        modelo = Mock(tipo="rnn")
+        modelo.predecir.return_value = ("desconocido", 0.99)
+        self.asistente.clasificador = modelo
+        respuesta = self.asistente.procesar("crea las carpetas hola y prueba y prueba dos")
+        modelo.predecir.assert_not_called()
+        self.assertIn("Carpetas creadas", respuesta)
+        esperadas = {nombre: self.destino / nombre for nombre in ("hola", "prueba", "prueba 2")}
+        self.assertEqual(Asistente(catalogo={}).carpetas_disponibles(), esperadas)
+        self.assertTrue(all(ruta.is_dir() for ruta in esperadas.values()))
+        self.asistente.clasificador = None
+        self.asistente.procesar("crea un archivo de Python llamado tarea en la carpeta prueba dos")
+        self.assertTrue((self.destino / "prueba 2" / "tarea.py").is_file())
+
+    def test_lista_incompleta_o_invalida_y_colision(self):
+        self.assertIn("Indica los nombres", self.asistente.procesar("crea las carpetas hola y"))
+        with self.assertRaisesRegex(ValueError, "reservado"):
+            self.asistente.procesar("crea las carpetas hola y CON")
+        self.assertFalse(self.destino.exists())
+        self.asistente.procesar("crea una carpeta llamada hola")
+        respuesta = self.asistente.procesar("crea las carpetas hola y prueba")
+        self.assertIn("Ya existe", respuesta)
+        self.assertTrue((self.destino / "prueba").is_dir())
+        self.assertEqual(list(self.asistente.carpetas_disponibles()), ["hola", "prueba"])
+
     def test_crear_y_recordar_para_la_siguiente_sesion(self):
         modelo = Mock(tipo="rnn")
         modelo.predecir.return_value = ("crear_archivo", 0.99)

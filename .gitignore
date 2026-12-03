@@ -12,3 +12,4 @@ plantillas_locales/
 aplicaciones_locales.json
 .streamlit/secrets.toml
 *.log
+.credentials/

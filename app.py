@@ -41,57 +41,58 @@ def modelo_intenciones(tipo):
 
 ESTILO = """
 <style>
-:root{--p:#6D5BF0;--p2:#8B5CF6;--p3:#4F46E5;--soft:#EFEBFF;--borde:#E3DDFB;--texto:#1B1840;--suave:#5E5A7E;--azul-titulo:#1754A5;}
+:root{--marino:#142B49;--marino-hover:#25466C;--fondo:#F7F9FC;--soft:#E7EDF5;--borde:#D6DFEA;--texto:#15253B;--suave:#516177;--grabando:#A61B29;}
 html,body,[class*="css"],.stApp{font-family:"Inter","Segoe UI",system-ui,sans-serif;color:var(--texto);}
-.stApp{background:linear-gradient(135deg,#F6F3FF 0%,#FFFFFF 55%,#F3F0FF 100%);}
+.stApp{background:var(--fondo);}
 #MainMenu,footer{visibility:hidden;}
 header[data-testid="stHeader"]{background:transparent;}
 .block-container{padding-top:2rem;max-width:1180px;}
 .block-container:has(.st-key-hero){max-width:1480px;padding-inline:clamp(1rem,3vw,3rem);}
 
 /* ---- barra lateral ---- */
-section[data-testid="stSidebar"]{background:linear-gradient(180deg,#F8F6FF,#FFFFFF);border-right:1px solid var(--borde);}
-.marca{font-weight:800;font-size:1.25rem;margin:.2rem 0 1.4rem;color:var(--azul-titulo);}
+section[data-testid="stSidebar"]{background:#fff;border-right:1px solid var(--borde);}
+.marca{font-weight:800;font-size:1.25rem;margin:.2rem 0 1.4rem;color:var(--marino);}
 section[data-testid="stSidebar"] div[role="radiogroup"]{gap:.25rem;}
 section[data-testid="stSidebar"] div[role="radiogroup"] label{padding:.65rem .9rem;border-radius:12px;width:100%;cursor:pointer;transition:background .15s;}
 section[data-testid="stSidebar"] div[role="radiogroup"] label > div:first-child{display:none;}
 section[data-testid="stSidebar"] div[role="radiogroup"] label:hover{background:var(--soft);}
-section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked){background:linear-gradient(90deg,#DDD5FF,#EDE8FF);color:var(--p3);font-weight:700;}
-.gmail-ok{display:flex;align-items:center;gap:.7rem;background:#fff;border:1px solid var(--borde);border-radius:16px;padding:.8rem;margin-top:1.5rem;box-shadow:0 6px 18px rgba(109,91,240,.08);}
+section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked){background:var(--soft);color:var(--marino);font-weight:700;}
+.gmail-ok{display:flex;align-items:center;gap:.7rem;background:#fff;border:1px solid var(--borde);border-radius:16px;padding:.8rem;margin-top:1.5rem;}
 .gmail-ok b{color:#16803C;display:block;font-size:.95rem;}
 .gmail-ok span{font-size:.75rem;color:var(--suave);word-break:break-all;}
 
 /* ---- encabezado ---- */
 .cab{margin-bottom:1rem;}
 .cab h1{font-size:2.6rem;font-weight:800;margin:0;letter-spacing:-.02em;}
-.cab.inicio h1{color:var(--azul-titulo);}
+.cab.inicio h1{color:var(--marino);}
 .cab p{color:var(--suave);margin:.2rem 0 0;font-size:1.05rem;}
 
 /* ---- tarjeta principal del micrófono ---- */
-.st-key-hero{width:100%;background:linear-gradient(180deg,#FFFFFF,#FBF9FF);border:1.5px solid #D9D0FA;border-radius:26px;padding:2rem 1rem 1.5rem;box-shadow:0 14px 40px rgba(109,91,240,.14);}
+.st-key-hero{width:100%;background:#fff;border:1px solid var(--borde);border-radius:26px;padding:2rem 1rem 1.5rem;}
 .st-key-hero [data-testid="stHorizontalBlock"]{align-items:center;}
-[class*="st-key-mic"]{display:flex;justify-content:center;}
-[class*="st-key-mic"] button{width:124px;height:124px;border-radius:50%;border:none;background:radial-gradient(circle at 30% 25%,#A78BFA,#5B3FE0 70%);box-shadow:0 0 0 14px rgba(139,92,246,.12),0 0 0 28px rgba(139,92,246,.07),0 14px 30px rgba(91,63,224,.45);color:#fff;transition:transform .15s;}
-[class*="st-key-mic"] button:hover{transform:scale(1.05);border:none;color:#fff;}
-[class*="st-key-mic"] button span,[class*="st-key-mic"] button p{font-size:3.4rem;line-height:1;color:#fff;}
-.st-key-mic_stop button{background:radial-gradient(circle at 30% 25%,#FCA5A5,#DC2626 70%);box-shadow:0 0 0 14px rgba(220,38,38,.12),0 0 0 28px rgba(220,38,38,.07),0 14px 30px rgba(220,38,38,.45);animation:latido 1.4s ease-in-out infinite;}
-@keyframes latido{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.st-key-hero :is(.st-key-mic,.st-key-mic_stop){display:flex;justify-content:center;}
+.st-key-hero :is(.st-key-mic,.st-key-mic_stop) button{width:124px;height:124px;border-radius:50%;border:none;background:var(--marino);box-shadow:none;color:#fff;}
+.st-key-hero .st-key-mic button:hover{background:var(--marino-hover);color:#fff;}
+.st-key-hero :is(.st-key-mic,.st-key-mic_stop) button :is(span,p){font-size:3.4rem;line-height:1;color:#fff;}
+.st-key-hero .st-key-mic_stop button{background:var(--grabando);}
+.st-key-hero .st-key-mic_stop button:hover{background:#861923;color:#fff;}
+.st-key-hero :is(.st-key-mic,.st-key-mic_stop) button:focus-visible{outline:2px solid var(--marino);outline-offset:4px;}
 .ondas{display:flex;align-items:center;justify-content:center;gap:7px;height:80px;}
-.ondas i{display:block;width:6px;border-radius:4px;background:linear-gradient(180deg,#C4B5FD,#8B5CF6);opacity:.75;}
-.ondas.activo i{animation:onda 1s ease-in-out infinite;}
+.ondas i{display:block;width:6px;border-radius:4px;background:#8EA4BD;}
+.ondas.activo i{background:var(--grabando);animation:onda 1s ease-in-out infinite;}
 @keyframes onda{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1.1)}}
-.estado-microfono{text-align:center;margin:1rem 0 0;color:var(--texto);font-size:1.2rem;font-weight:700;}
-.estado-microfono.grabando{color:#A61B29;}
+@media (prefers-reduced-motion:reduce){.ondas.activo i{animation:none;}}
+.st-key-hero p.estado-microfono{width:100%;text-align:center;margin:.65rem 0 0;color:var(--texto);font-size:1.2rem;font-weight:700;}
+.st-key-hero p.estado-microfono.grabando{color:var(--grabando);}
 
 /* ---- tarjetas de texto y ejemplos ---- */
-.st-key-card_texto,.st-key-card_ejemplos,.st-key-card_conversacion{background:#fff;border:1px solid var(--borde);border-radius:20px;padding:1.2rem 1.3rem;box-shadow:0 8px 22px rgba(109,91,240,.08);}
+.st-key-card_texto,.st-key-card_ejemplos,.st-key-card_conversacion{background:#fff;border:1px solid var(--borde);border-radius:20px;padding:1.2rem 1.3rem;}
 .titulo-card{font-weight:700;font-size:1.1rem;margin-bottom:.8rem;color:var(--texto);}
 .st-key-card_texto [data-testid="stForm"]{border:none;padding:0;}
 .st-key-card_texto input{border-radius:12px;}
-.st-key-card_texto button[kind="primaryFormSubmit"],.st-key-card_texto button[kind="secondaryFormSubmit"]{background:linear-gradient(135deg,var(--p2),var(--p3));color:#fff;border:none;border-radius:12px;height:2.7rem;}
+.st-key-card_texto button[kind="primaryFormSubmit"],.st-key-card_texto button[kind="secondaryFormSubmit"]{border-radius:12px;height:2.7rem;}
 
 /* ---- botones, pestañas, contenedores generales ---- */
-.stButton button[kind="primary"]{background:linear-gradient(135deg,var(--p2),var(--p3));border:none;border-radius:12px;}
 .stButton button{border-radius:12px;}
 div[data-testid="stVerticalBlockBorderWrapper"]{border-radius:16px;}
 .subtitulo{font-size:1.4rem;font-weight:700;margin:1.4rem 0 .6rem;}
@@ -130,6 +131,7 @@ EJEMPLOS = """
 
 **Crear carpetas y guardar archivos en ellas**
 
+- Varias carpetas: «Crea las carpetas hola y prueba y prueba 2».
 - En dos órdenes: «Crea una carpeta llamada Proyectos». Luego, «Crea un archivo de Python llamado práctica en la carpeta Proyectos».
 - En una orden: «Crea una carpeta llamada Laboratorio y dentro crea un archivo de Python llamado notas».
 
@@ -347,10 +349,10 @@ if pagina == "Inicio":
             else:
                 st.button(":material/mic:", key="mic", on_click=cambiar_microfono,
                           args=(True, elegido["indice"]), help="Encender micrófono")
+            estado = "Grabando… habla ahora" if grabando else "Toca para hablar"
+            clase_estado = "estado-microfono grabando" if grabando else "estado-microfono"
+            st.markdown(f'<p class="{clase_estado}" role="status">{estado}</p>', unsafe_allow_html=True)
         der.markdown(ondas(grabando), unsafe_allow_html=True)
-        estado = "Grabando… habla ahora" if grabando else "Toca para hablar"
-        clase_estado = "estado-microfono grabando" if grabando else "estado-microfono"
-        st.markdown(f'<p class="{clase_estado}" role="status">{estado}</p>', unsafe_allow_html=True)
 
     st.write("")
     col_ordenes, col_conversacion = st.columns([1, 1.2], gap="medium")

@@ -32,6 +32,7 @@ La descarga de Vosk se hace una vez. Voz, aplicaciones y archivos funcionan loca
 | Abre Sublime Text | Inicia el editor instalado. |
 | Abre la calculadora | Inicia la aplicación detectada. |
 | Crea una carpeta llamada Proyectos | Crea y recuerda la carpeta `Proyectos` dentro de la carpeta predeterminada. |
+| Crea las carpetas hola y prueba y prueba 2 | Crea `hola`, `prueba` y `prueba 2` dentro de la carpeta predeterminada. Por voz puedes decir «prueba dos». |
 | Crea un archivo de Python llamado tarea en la carpeta Proyectos | Crea `tarea.py` en `Proyectos`. |
 | Crea un archivo de ce más más llamado demo | Crea `demo.cpp` y ofrece tu plantilla de C++ si guardaste una. |
 | Crea un archivo de ce llamado suma | Crea `suma.c`. |

@@ -3,15 +3,19 @@ from collections import Counter
 from aplicaciones import abrir_aplicacion, descubrir_aplicaciones
 from archivos import (
     EXTENSIONES_PLANTILLA, carpeta_de_archivos, carpetas_creadas, crear_archivo,
-    crear_carpeta, leer_plantilla, localizar_carpeta, ruta_archivo_nuevo,
+    crear_carpeta, leer_plantilla, localizar_carpeta, ruta_archivo_nuevo, validar_nombre_carpeta,
 )
-from comandos import NUMEROS, extension_lenguaje, interpretar, nombre_carpeta, nombre_con_extension, normalizar, orden_por_lenguaje
+from comandos import (
+    NUMEROS, extension_lenguaje, interpretar, nombre_carpeta, nombre_con_extension,
+    nombre_con_numero_final, normalizar, orden_por_lenguaje,
+)
 from correo import Gmail, preparar_respuesta
 
 AYUDA = (
     "Puedes decir: muéstrame mis últimos cinco correos; lee el primero; "
     "responde al primero diciendo mañana enviaré el documento; abre Sublime Text; "
     "crea una carpeta llamada Proyectos, o crea un archivo de Python llamado demo en la carpeta Proyectos. "
+    "Para crear varias, di crea las carpetas hola y prueba y prueba dos. "
     "Si tienes una plantilla guardada, puedes elegir si usarla. "
     "Para enviar una respuesta di confirmar envío. Para descartarla di cancelar."
 )
@@ -92,6 +96,21 @@ class Asistente:
         self.carpeta_pendiente = None
         return f"Carpeta lista en {ruta}. {self.iniciar_archivo(archivo, ruta)}"
 
+    def crear_varias_carpetas(self, nombres):
+        if len(nombres) < 2 or not all(nombres):
+            return "Indica los nombres de las carpetas. Por ejemplo, crea las carpetas hola y prueba y prueba dos."
+        nombres = dict.fromkeys(validar_nombre_carpeta(nombre) for nombre in nombres)
+        base = carpeta_de_archivos().resolve()
+        creadas = []
+        avisos = []
+        for nombre in nombres:
+            try:
+                creadas.append(crear_carpeta(nombre, base=base).name)
+            except (OSError, ValueError) as error:
+                avisos.append(f"No se pudo crear {nombre}. {error}")
+        mensajes = [f"Carpetas creadas en {base}. {', '.join(creadas)}."] if creadas else []
+        return " ".join(mensajes + avisos)
+
     def resolver_destino(self, orden):
         base = carpeta_de_archivos().resolve()
         carpetas = {nombre: ruta for nombre, ruta in self.carpetas_disponibles().items() if ruta != base}
@@ -122,7 +141,15 @@ class Asistente:
                 return None
             ruta = coincidencias.pop()
             return ruta if ruta == opciones[DESTINO_PREDETERMINADO] or ruta.is_dir() else None
-        return localizar_carpeta(texto, opciones[DESTINO_PREDETERMINADO])
+        ruta = localizar_carpeta(texto, opciones[DESTINO_PREDETERMINADO])
+        if ruta is not None:
+            return ruta
+        nombre_numerado = nombre_con_numero_final(nombre)
+        if nombre_numerado != nombre:
+            coincidencias = {ruta for ruta in opciones.values() if normalizar(ruta.name) == nombre_numerado and ruta.is_dir()}
+            if len(coincidencias) == 1:
+                return coincidencias.pop()
+        return None
 
     def preguntar_carpeta(self):
         etiquetas = list(self.archivo_pendiente["carpetas"])
@@ -163,7 +190,7 @@ class Asistente:
             return "Creación de archivo cancelada."
         if pendiente.get("falta_carpeta") or pendiente.get("falta_lenguaje") or nombre is None:
             nueva_orden = interpretar(texto)
-            if nueva_orden["intencion"] in {"crear_archivo", "crear_carpeta"}:
+            if nueva_orden["intencion"] in {"crear_archivo", "crear_carpeta", "crear_carpetas"}:
                 self.archivo_pendiente = None
                 return self.procesar_orden(nueva_orden, texto)
         if pendiente.get("falta_carpeta"):
@@ -208,7 +235,7 @@ class Asistente:
             return "Operación cancelada."
         if self.esperando_nombre_carpeta:
             nueva_orden = interpretar(texto)
-            if nueva_orden["intencion"] in {"crear_archivo", "crear_carpeta"}:
+            if nueva_orden["intencion"] in {"crear_archivo", "crear_carpeta", "crear_carpetas"}:
                 self.carpeta_pendiente = None
                 return self.procesar_orden(nueva_orden, texto)
             return self.iniciar_carpeta(nombre_carpeta(texto), self.carpeta_pendiente["archivo"])
@@ -240,6 +267,9 @@ class Asistente:
         if intencion == "crear_carpeta":
             self.ultimo_analisis = {"modelo": "Comandos directos", "intencion": intencion}
             return self.iniciar_carpeta(orden["nombre"], orden.get("archivo"))
+        if intencion == "crear_carpetas":
+            self.ultimo_analisis = {"modelo": "Comandos directos", "intencion": intencion}
+            return self.crear_varias_carpetas(orden["nombres"])
         if orden.get("falta_lenguaje"):
             return self.iniciar_archivo(orden, carpeta)
         if self.clasificador is not None:

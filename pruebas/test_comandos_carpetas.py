@@ -4,6 +4,20 @@ from comandos import interpretar, nombre_carpeta
 
 
 class ComandosCarpetasTest(unittest.TestCase):
+    def test_carpetas_multiples_con_numero_dictado_y_nombre_entre_comillas(self):
+        for frase in (
+            "crea las carpetas hola y prueba y prueba 2",
+            "crea las carpetas hola, prueba, y prueba dos",
+        ):
+            with self.subTest(frase=frase):
+                self.assertEqual(interpretar(frase), {
+                    "intencion": "crear_carpetas", "nombres": ["hola", "prueba", "prueba 2"],
+                })
+        frase = 'crea varias carpetas llamadas "Investigación y desarrollo" y "Prueba Dos"'
+        self.assertEqual(interpretar(frase)["nombres"], ["Investigación y desarrollo", "Prueba Dos"])
+        self.assertEqual(interpretar("crea una carpeta llamada Investigación y desarrollo")["nombre"],
+                         "Investigación y desarrollo")
+
     def test_crear_carpeta_preserva_nombre_dictado(self):
         casos = {
             'Crea una carpeta llamada "Prácticas de C++"': "Prácticas de C++",

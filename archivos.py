@@ -78,13 +78,18 @@ def carpetas_creadas():
     return [Path(ruta) for ruta in guardadas if Path(ruta).is_dir()]
 
 
-def crear_carpeta(nombre, *, reutilizar=False):
+def validar_nombre_carpeta(nombre):
     nombre = nombre.strip()
     if not re.fullmatch(r"[\w-]+(?: [\w-]+)*", nombre) or len(nombre) > 100:
         raise ValueError("Di un nombre de carpeta como Mis proyectos. Puedes usar letras, números, espacios y guiones.")
     if nombre.upper() in NOMBRES_RESERVADOS:
         raise ValueError("Ese nombre está reservado por Windows.")
-    ruta = carpeta_de_archivos().resolve() / nombre
+    return nombre
+
+
+def crear_carpeta(nombre, *, reutilizar=False, base=None):
+    nombre = validar_nombre_carpeta(nombre)
+    ruta = (carpeta_de_archivos() if base is None else base).resolve() / nombre
     with _registro_lock:
         guardadas = carpetas_creadas()
         nueva = True
